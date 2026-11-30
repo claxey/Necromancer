@@ -975,3 +975,25 @@ New entries go at the bottom. Each entry lists what changed, how it was verified
 - Groq's headers don't report the daily token limit, so the remaining daily tokens can't be read this way.
 
 **Next:** Check the Limits page in the Groq console for the daily token figure if needed.
+
+---
+
+## Entry 35: Install git and prepare the GitHub push
+
+**Request:** Push the project to https://github.com/claxey/Necromancer.git.
+
+**Done:**
+- Installed Git 2.56.1 with `winget install --id Git.Git` (first attempt was interrupted; second succeeded, EXIT=0).
+- Set global git identity: user.name claxey, user.email as given by the user.
+- `git init -b main`, added `*.log` to .gitignore so local run logs stay out, staged everything else.
+- Commit c74ee58 "Necromancer: exhume-and-autopsy spec, CLI, and tests". Added remote origin.
+
+**Verified:**
+- .env not staged; workspaces/ and .venv/ ignored.
+- `git grep --cached` for Groq (gsk_), Gemini (AQ.Ab, AIza) key patterns: no matches.
+
+**Problems hit:**
+- `git push -u origin main` was cancelled while waiting, most likely on the GitHub sign-in prompt. `git ls-remote origin` shows nothing on GitHub yet.
+- Git is not on PATH in already-open terminals until they are restarted.
+
+**Next:** User runs `git push -u origin main` in a new terminal and completes the browser sign-in. This DEVLOG entry is uncommitted; commit it in a follow-up.
