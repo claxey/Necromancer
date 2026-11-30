@@ -997,3 +997,21 @@ New entries go at the bottom. Each entry lists what changed, how it was verified
 - Git is not on PATH in already-open terminals until they are restarted.
 
 **Next:** User runs `git push -u origin main` in a new terminal and completes the browser sign-in. This DEVLOG entry is uncommitted; commit it in a follow-up.
+
+---
+
+## Entry 36: Push to GitHub succeeded
+
+**Request:** Push the project to https://github.com/claxey/Necromancer.git (follow-up to entry 35).
+
+**Done:**
+- Correction to entry 35: the first `git push -u origin main` did reach GitHub; the earlier `ls-remote` check printed nothing, but `origin/main` was at c74ee58.
+- Pushed 31cd225 (DEVLOG entry 35) with `git push origin main`: c74ee58..31cd225.
+
+**Verified:**
+- `git ls-remote origin` shows refs/heads/main at 31cd225; `git status -sb` shows main in sync with origin/main.
+
+**Problems hit:**
+- PowerShell reports exit code 1 for git push because git writes progress to stderr; the push itself succeeded.
+
+**Next:** Gemini provider and smoke test; fix the 3 E501 lines.
