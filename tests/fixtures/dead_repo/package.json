@@ -1,0 +1,11 @@
+{
+  "name": "graveyard-frontend",
+  "version": "0.3.1",
+  "private": true,
+  "dependencies": {
+    "left-pad": "^1.0.0"
+  },
+  "devDependencies": {
+    "grunt": "~0.4.5"
+  }
+}

@@ -1,0 +1,354 @@
+# 🪦 Necromancer
+
+Necromancer is a legacy-code resurrection agent, built for the Kiroween hackathon (Resurrection category).
+It exhumes dead or abandoned code, performs an autopsy on it, and (in a later release) brings it back to life.
+
+This release has two commands:
+
+- `necromancer exhume <github-url>` downloads a public GitHub repository into a local workspace and indexes its code
+  for retrieval.
+- `necromancer autopsy <workspace>` writes `AUTOPSY.md`, a report with four sections:
+  - what the project does,
+  - each dependency's status (alive, outdated, dead, unknown),
+  - Python 2 and removed-API usage,
+  - an overall risk rating.
+
+Only the summary is written by an LLM. Dependency status, code findings, and the risk rating come from fixed rules, so
+they give the same answer every time and still work when the LLM is unavailable.
+
+## Demo walkthrough
+
+This is a real run on [`facebookarchive/python-instagram`](https://github.com/facebookarchive/python-instagram), a
+Python 2/3 Instagram client that GitHub marks "not actively maintained".
+
+```
+> necromancer exhume https://github.com/facebookarchive/python-instagram
+> Downloading https://github.com/facebookarchive/python-instagram
+> Extracted 55 files into workspaces\facebookarchive__python-instagram\repo
+> Indexing source files
+> Indexed 256 chunks
+Exhumed facebookarchive/python-instagram into workspaces\facebookarchive__python-instagram
+  55 files
+  256 chunks indexed
+Next: necromancer autopsy workspaces\facebookarchive__python-instagram
+```
+
+```
+> necromancer autopsy workspaces\facebookarchive__python-instagram
+> Reading dependency manifests
+> Checking 10 dependencies on PyPI and npm
+> Scanning for Python 2 and removed APIs
+> Writing the summary
+> Wrote workspaces\facebookarchive__python-instagram\AUTOPSY.md
+Autopsy report: workspaces\facebookarchive__python-instagram\AUTOPSY.md
+Overall risk: High (score 8)
+  - 1 dead dependency (+3)
+  - 2 outdated dependencies (+2)
+  - 3 Python 2 / removed-API errors (+3)
+```
+
+The first `exhume` also downloads the embedding model once, which takes a little longer.
+
+### Example report excerpt
+
+From the `AUTOPSY.md` written in that run, with the summary written by Groq (`openai/gpt-oss-20b`). The summary and
+both tables are trimmed here; the full report lists all 10 dependency entries and all 3 findings.
+
+```markdown
+# 🪦 Autopsy Report: facebookarchive/python-instagram
+
+- **Source:** https://github.com/facebookarchive/python-instagram
+- **Overall risk:** 🟠 High
+
+## Summary
+
+The project is a Python client library that wraps Instagram's REST and Search APIs, providing convenient
+access to the platform's endpoints from both Python 2 and Python 3. It includes OAuth 2 support for
+authenticated requests, helper scripts for obtaining access tokens, and a small Bottle-based sample web
+application ...
+
+_Written by an LLM from the repository's own files. Check it before relying on it._
+
+## Dependencies
+
+| Name | Declared | Latest | Status | Manifest | Notes |
+|---|---|---|---|---|---|
+| python-instagram | ==1.1.3 | 1.3.2 | 💀 dead | requirements.txt | no release since 2015 |
+| redis | ==2.10.3 | 8.2.0 | ⚠️ outdated | requirements.txt | declared 2.10.3, latest 8.2.0 |
+| simplejson | ==3.6.3 | 4.3.0 | ⚠️ outdated | requirements.txt | declared 3.6.3, latest 4.3.0 |
+| six | ==1.8.0 | 1.17.0 | ✅ alive | requirements.txt | - |
+
+## Deprecated and Removed Usage
+
+3 findings in 2 files.
+
+| File | Line | Pattern | Problem | Replacement | Severity |
+|---|---|---|---|---|---|
+| instagram/models.py | 26 | `unicode(` | unicode was removed | str() | error |
+| tests.py | 73 | `raw_input(` | raw_input was renamed | input() | error |
+
+## Overall Risk
+
+**High** (score 8)
+```
+
+## Install
+
+Requires Python 3.11 or newer.
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate        # macOS/Linux: source .venv/bin/activate
+pip install -e ".[dev]"
+necromancer --help
+```
+
+The install includes `sentence-transformers`, which pulls in PyTorch. Expect a download of a few hundred MB.
+
+## Set up the LLM provider
+
+The LLM writes only the summary. Pick Groq (hosted, the default) or Ollama (local, offline).
+
+Settings are read from environment variables and from a `.env` file in the folder where you run `necromancer`.
+Real environment variables take precedence over `.env`.
+
+```powershell
+copy .env.example .env        # macOS/Linux: cp .env.example .env
+```
+
+Copy the file rather than renaming it: `.env.example` is part of the project and should stay. Save `.env` after
+editing it; Necromancer reads the file on disk, not your editor's unsaved changes.
+
+### Groq (default)
+
+1. Create a free API key at <https://console.groq.com/keys>. Groq's Free plan needs no payment method.
+2. In `.env`, set `GROQ_API_KEY` to your key (it starts with `gsk_`).
+3. In `.env`, set `NECROMANCER_GROQ_MODEL` to a model ID from <https://console.groq.com/docs/models>.
+   There is no built-in default, because Groq's model list changes.
+   `openai/gpt-oss-20b` is a fast production model on the Free plan and works well here.
+
+On the Free plan, Groq limits each model to about 8,000 tokens per minute. A typical autopsy sends one request of up to
+4,000 tokens. A large repository can need up to four requests. If Groq rate-limits a request, Necromancer waits and
+retries, waiting as long as Groq's `Retry-After` asks (up to 90 seconds), so the run takes longer but usually still
+finishes. A daily-quota limit asks for hours; Necromancer gives up on that at once and writes the report without a
+summary. Check your account's
+[limits page](https://console.groq.com/docs/rate-limits) for exact numbers.
+
+**Never commit `.env`.** It is listed in `.gitignore`. Only `.env.example`, which holds placeholders, is committed.
+
+### Ollama (offline)
+
+Install [Ollama](https://ollama.com), keep the app running, and pull the model:
+
+```
+ollama pull llama3.2
+```
+
+Then set `NECROMANCER_PROVIDER=ollama` in `.env`. To try it without editing `.env`, set it for the current terminal
+session only:
+
+```powershell
+$env:NECROMANCER_PROVIDER = "ollama"
+necromancer autopsy workspaces\<owner>__<repo>
+Remove-Item Env:NECROMANCER_PROVIDER    # back to the .env setting
+```
+
+Local models are slower than Groq and can get details wrong. In the demo run, `llama3.2` called the main package
+`python_instagram`, while the real package is `instagram`.
+
+### Embeddings
+
+The code index always uses local embeddings from `sentence-transformers`, whichever LLM provider you pick. The default
+model is `sentence-transformers/all-MiniLM-L6-v2`, which runs on CPU. It downloads once from Hugging Face on the first
+`exhume` and is read from the local cache after that.
+
+### Privacy
+
+- **Groq is a hosted service.** With the provider set to `groq`, `autopsy` sends parts of the repository to Groq to
+  write the summary: the README, excerpts of the dependency manifests, the top-level file list, and the retrieved code
+  chunks. Don't use Groq on code you aren't allowed to share with a third party.
+- **Ollama keeps everything on your machine.** Use it for private or sensitive code.
+- **Embeddings are always local.** `exhume` and the rule-based report sections never send code to an LLM provider.
+- **Other network calls:** GitHub (the download), PyPI and npm (dependency status), and Hugging Face (the one-time
+  model download).
+- **Untrusted content:** repository text is sent to the LLM inside tags labeled untrusted, with instructions not to
+  follow anything written in it. Headings in the LLM's output are escaped, so it can't add or fake report sections.
+- **Your API key** is only sent in the request header to Groq. It is never printed or written to the workspace or the
+  report.
+- **Nothing is executed:** Necromancer never runs code from a downloaded repository. `setup.py` is read as text.
+
+## Usage
+
+```
+necromancer exhume https://github.com/<owner>/<repo> [--dest PATH] [--force] [--no-index]
+necromancer autopsy <workspace> [--output PATH]
+```
+
+| Option | What it does |
+|---|---|
+| `exhume --dest PATH` | Create the workspace at `PATH` instead of `workspaces/<owner>__<repo>`. |
+| `exhume --force` | Replace an existing workspace. The old copy is kept until the new download succeeds. |
+| `exhume --no-index` | Download only. `autopsy` needs an index, so you'll have to exhume again later. |
+| `autopsy --output PATH` | Write the report to `PATH` instead of `<workspace>/AUTOPSY.md`. If `PATH` is an existing folder, the report goes inside it. |
+
+A workspace looks like this:
+
+```
+workspaces/<owner>__<repo>/
+  necromancer.json   # where it came from, when, file and chunk counts
+  repo/              # the downloaded source
+  index/             # the local vector index (Chroma)
+  AUTOPSY.md         # the report
+```
+
+Every command starts by printing the Necromancer logo (from `logo.txt`) when run in a terminal. It's left out of piped or
+redirected output, it goes to stderr so command output stays clean, and `NECROMANCER_NO_BANNER=1` turns it off.
+`--help` prints without it.
+
+**Exit codes:**
+- `0`: the command finished, including when it printed a warning. For example, `exhume` can download the files but fail
+  to index them, and `autopsy` can write the report without a summary.
+- `1`: an expected error, such as a bad URL, a missing repository, a network failure, an existing workspace without
+  `--force`, or a workspace that isn't indexed. The message says how to fix it, and no Python traceback is shown.
+
+## How the report is built
+
+### Dependency status
+
+Dependencies are read from `requirements*.txt`, `setup.py`, `pyproject.toml` (PEP 621 and Poetry), and `package.json`,
+at any depth. Each one is looked up on PyPI or npm, and these rules apply in order:
+
+1. The registry can't be reached: **unknown** ("registry unavailable").
+2. The package isn't on the registry: **dead**.
+3. The package is marked deprecated (npm `deprecated`, or PyPI's "Development Status :: 7 - Inactive" classifier, or
+   every file of the latest release yanked): **dead**.
+4. No release in 3 years: **dead** ("no release since YYYY").
+5. The declared version's major number is lower than the latest major: **outdated**.
+6. Otherwise: **alive**. Unpinned dependencies count as alive.
+
+A package listed in several manifests appears once per manifest in the table, but is counted once for the risk score.
+
+### Python 2 and removed APIs
+
+Python 2 files often don't parse as Python 3, so the scanner works line by line. It blanks out string contents,
+comments, and docstrings first, so patterns that only appear in text aren't flagged. Then it applies these rules:
+
+| Rule | Example | Replacement | Severity |
+|---|---|---|---|
+| `py2-print` | `print "hi"` | `print(...)` | error |
+| `py2-except-comma` | `except IOError, e:` | `except X as e:` | error |
+| `py2-raw-input` | `raw_input()` | `input()` | error |
+| `py2-xrange` | `xrange(10)` | `range()` | error |
+| `py2-unicode` | `unicode(x)` | `str()` | error |
+| `py2-basestring` | `basestring` | `str` | error |
+| `py2-iteritems` | `d.iteritems()` (not `six.iteritems(d)`) | `.items()` / `.keys()` / `.values()` | error |
+| `py2-has-key` | `d.has_key(k)` | `k in d` | error |
+| `py2-removed-module` | `import urllib2`, `ConfigParser`, `cPickle`, `StringIO`, ... | the Python 3 module | error |
+| `py2-ur-literal` | `ur"..."` | `r"..."` | error |
+| `py2-octal` | `0755` | `0o755` | error |
+| `py-removed-asyncore` | `import imp`, `asyncore`, `asynchat`, `distutils` | `importlib`, `asyncio`, `setuptools` | warning (removed in Python 3.12) |
+
+### Risk rating
+
+```
+score = 3 × dead dependencies
+      + 1 × outdated dependencies
+      + min(error findings, 10)
+      + min(warning findings, 5) ÷ 2   (rounded down)
+```
+
+| Score | Level |
+|---|---|
+| 0–2 | Low |
+| 3–7 | Medium |
+| 8–14 | High |
+| 15+ | Critical |
+
+Any error finding raises the level to at least **High**, because that code won't run on Python 3. The report lists
+every contribution to the score. Unknown dependencies add no points, and they are listed so you know the rating may be
+too low.
+
+### Summary
+
+The LLM gets the README, manifest excerpts, the top-level file list, and the 12 code chunks most relevant to "main
+entry point and purpose of this project". Each request stays within `NECROMANCER_LLM_MAX_INPUT_TOKENS`. If the code
+doesn't fit in one request, it's split into up to `NECROMANCER_LLM_MAX_BATCHES` batches. Each batch gets a short notes
+request, and a final request combines the notes. The lowest-ranked chunks are dropped if they still don't fit.
+
+If the LLM can't be used, the report is still written with the rule-based sections and the summary marked unavailable.
+That happens with no key, an unreachable provider, rate limits that outlast the retries, or a failed embedding model.
+
+## Known limits
+
+- **Python only.** The deprecated-usage rules cover Python. JavaScript dependencies in `package.json` get a status, but
+  JavaScript code isn't scanned.
+- **Line-based detection.** The scanner can't see `if six.PY2:` style branches, so Python 2 code inside a guarded branch
+  is still reported. In the demo, `unicode(self)` in `instagram/models.py` is flagged even though it only runs on
+  Python 2.
+- **0.x versions.** "Outdated" compares major versions only. `httplib2 ==0.9` against latest `0.32.1` shows as alive,
+  even though 0.x packages often break between minor versions.
+- **Stable but finished libraries.** "No release in 3 years" marks some finished, stable libraries as dead. The reason
+  column always names the year, so you can judge.
+- **GitHub only, public only.** The download is the zip of the default branch's latest commit. Private repositories
+  aren't supported.
+- **File names on Windows.** Entries Windows can't store are skipped and listed after `exhume`: names with `:` or
+  `<>"|?*`, names ending in a space or dot, and device names like `CON`. Symlinks are skipped on every system.
+- **LLM summaries can be wrong.** Check the summary before relying on it, especially with small local models.
+
+## Troubleshooting
+
+| Message | Fix |
+|---|---|
+| `GROQ_API_KEY is not set` | Add your key to `.env` and save the file, or set `NECROMANCER_PROVIDER=ollama`. |
+| `NECROMANCER_GROQ_MODEL is not set` | Add a model ID from <https://console.groq.com/docs/models>, for example `openai/gpt-oss-20b`. |
+| `Groq rejected the API key` | Check the key in `.env`. |
+| `Groq rate limit reached ... after 5 attempts` | Wait a minute and run again, or lower `NECROMANCER_LLM_MAX_INPUT_TOKENS`. |
+| `Ollama is not running` | Start the Ollama app, or run `ollama serve`. |
+| `Model 'llama3.2' is not installed in Ollama` | Run `ollama pull llama3.2`. |
+| `... has not been indexed` | Run `necromancer exhume <url> --force`. |
+| `Workspace ... already exists` | Add `--force` to replace it, or `--dest` to use another folder. |
+
+In PowerShell, `$env:GROQ_API_KEY = ''` deletes the variable rather than making it empty. Necromancer then falls back
+to the key in `.env`.
+
+## Configuration
+
+| Environment variable | Default | Notes |
+|---|---|---|
+| `NECROMANCER_PROVIDER` | `groq` | `groq` or `ollama` |
+| `GROQ_API_KEY` | none | Required for Groq |
+| `NECROMANCER_GROQ_MODEL` | none | Required for Groq |
+| `NECROMANCER_OLLAMA_HOST` | `http://localhost:11434` | |
+| `NECROMANCER_OLLAMA_MODEL` | `llama3.2` | |
+| `NECROMANCER_EMBED_MODEL` | `sentence-transformers/all-MiniLM-L6-v2` | Local, CPU |
+| `NECROMANCER_WORKSPACES_DIR` | `./workspaces` | |
+| `NECROMANCER_LLM_TIMEOUT` | `120` | Seconds per request |
+| `NECROMANCER_LLM_MAX_RETRIES` | `5` | Attempts on rate-limit and transient errors |
+| `NECROMANCER_LLM_MAX_INPUT_TOKENS` | `4000` | Input budget per LLM request (estimated as characters ÷ 4) |
+| `NECROMANCER_LLM_MAX_BATCHES` | `3` | Maximum code-chunk batches per summary |
+| `NECROMANCER_NO_BANNER` | `false` | Set to `1` to hide the start-up banner |
+
+## Development
+
+```
+ruff check .
+pytest
+```
+
+Tests never touch the network. They use a fake LLM provider, a fake embedder, a fake package registry, and mocked
+HTTP. A test fixture blocks real socket connections, so an accidental network call fails the test.
+
+All logic lives in `necromancer/core`. The CLI in `necromancer/cli` only parses arguments, calls core, and prints
+results, so a future GUI can reuse core. A test checks that core never imports the CLI or Typer.
+
+```
+necromancer/
+  core/
+    sources/   # GitHub download and safe zip extraction (Software Heritage and Wayback later)
+    index/     # file selection, line-based chunking, the Chroma index
+    llm/       # Groq and Ollama providers, retry with backoff, local embeddings, fakes
+    autopsy/   # dependency parsing, registry status, Python 2 scanner, risk, summary, report
+  cli/         # the Typer commands
+tests/
+  fixtures/dead_repo/   # an intentionally outdated Python 2 project used by the tests
+```

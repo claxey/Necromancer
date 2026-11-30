@@ -1,0 +1,4 @@
+# Pinned in 2011. Do not upgrade.
+Django==1.4.22
+nose==1.3.7
+requests
