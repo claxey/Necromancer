@@ -63,7 +63,8 @@ class OllamaProvider(LLMProvider):
             ) from exc
         except httpx.TimeoutException as exc:
             raise LLMUnavailableError(
-                f"Ollama at {self.host} did not respond within {self.timeout:g}s ({self._tries()}). "
+                f"Ollama at {self.host} did not respond within {self.timeout:g}s "
+                f"({self._tries()}). "
                 "Raise NECROMANCER_LLM_TIMEOUT or use a smaller model."
             ) from exc
         except httpx.TransportError as exc:
@@ -82,5 +83,7 @@ class OllamaProvider(LLMProvider):
                 f"Run `ollama pull {self.model}`."
             )
         if status in RETRY_STATUSES:
-            raise LLMUnavailableError(f"Ollama returned HTTP {status} after {self._tries()}{suffix}")
+            raise LLMUnavailableError(
+                f"Ollama returned HTTP {status} after {self._tries()}{suffix}"
+            )
         raise LLMUnavailableError(f"Ollama returned HTTP {status}{suffix}")

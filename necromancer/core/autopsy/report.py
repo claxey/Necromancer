@@ -13,7 +13,7 @@ from pydantic import BaseModel
 
 from necromancer.core.autopsy.deps import parse_dependencies
 from necromancer.core.autopsy.legacy import scan_repo
-from necromancer.core.autopsy.models import AutopsyReport
+from necromancer.core.autopsy.models import AutopsyEnvelope, AutopsyReport
 from necromancer.core.autopsy.registry import FetchJson, check_dependencies, default_fetch_json
 from necromancer.core.autopsy.render import render_markdown
 from necromancer.core.autopsy.risk import score_risk
@@ -34,6 +34,7 @@ Progress = Callable[[str], None]
 class AutopsyResult(BaseModel):
     report: AutopsyReport
     output_path: Path
+    json_path: Path
     warnings: list[str] = []
 
 
@@ -133,5 +134,12 @@ def run_autopsy(
     path = _output_path(ws, output)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(render_markdown(report), encoding="utf-8")
+    # The structured copy always goes in the workspace (even with --output), since
+    # that is where `resurrect` looks for it.
+    json_path = ws.autopsy_json_path
+    json_path.write_text(
+        AutopsyEnvelope(schema_version=1, report=report).model_dump_json(indent=2),
+        encoding="utf-8",
+    )
     on_progress(f"Wrote {path}")
-    return AutopsyResult(report=report, output_path=path, warnings=warnings)
+    return AutopsyResult(report=report, output_path=path, json_path=json_path, warnings=warnings)

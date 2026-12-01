@@ -171,3 +171,11 @@ def test_clean_lines_keeps_code_outside_strings():
     (cleaned,) = clean_lines('call("arg", flag)')
     assert "arg" not in cleaned
     assert "flag" in cleaned
+
+
+def test_clean_lines_follows_a_backslash_continued_string():
+    text = "x = 'print a\\\nprint b' + c\ny = 1\n"
+    first, second, third = clean_lines(text)
+    assert first == "x =          "
+    assert second == "         + c"
+    assert third == "y = 1"

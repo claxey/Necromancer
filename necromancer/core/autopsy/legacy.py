@@ -32,6 +32,11 @@ _PY312_REMOVED = {
     "distutils": "setuptools / packaging",
 }
 
+# `six.iteritems(d)` and `future.utils.iteritems(d)` are Python 3-safe helpers, not the
+# removed dict method, so calls on those modules are excluded. Shared with the
+# `py2-iteritems` fix in resurrect so detection and fixing stay in step.
+_IGNORED_ITERITEMS_PREFIXES = r"(?<!\bsix)(?<!\butils)"
+
 
 @dataclass(frozen=True)
 class Rule:
@@ -57,9 +62,9 @@ RULES: list[Rule] = [
          "unicode was removed", "str()", "error"),
     Rule("py2-basestring", re.compile(r"\bbasestring\b"),
          "basestring was removed", "str", "error"),
-    # `six.iteritems(d)` and `future.utils.iteritems(d)` are Python 3-safe helpers, not
-    # the removed dict method, so calls on those modules are excluded.
-    Rule("py2-iteritems", re.compile(r"(?<!\bsix)(?<!\butils)\.iter(?:items|keys|values)\s*\("),
+    # Excludes `six.` and `utils.` calls; see _IGNORED_ITERITEMS_PREFIXES.
+    Rule("py2-iteritems",
+         re.compile(_IGNORED_ITERITEMS_PREFIXES + r"\.iter(?:items|keys|values)\s*\("),
          "dict.iter* was removed", ".items() / .keys() / .values()", "error"),
     Rule("py2-has-key", re.compile(r"\.has_key\s*\("),
          "dict.has_key was removed", "key in d", "error"),
@@ -82,16 +87,18 @@ RULES: list[Rule] = [
 def clean_lines(text: str) -> list[str]:
     """One cleaned line per source line: string contents and comments become spaces.
 
-    Length is preserved so column positions stay meaningful, and triple-quoted strings
-    (docstrings) are tracked across line boundaries.
+    Length is preserved so column positions stay meaningful. Triple-quoted strings
+    (docstrings) and one-quote strings continued with a backslash at the end of a line
+    are tracked across line boundaries.
     """
     lines = text.splitlines()
     cleaned: list[str] = []
     in_triple: str | None = None
+    in_str: str | None = None
     for line in lines:
         out: list[str] = []
         i, n = 0, len(line)
-        in_str: str | None = None
+        continued = False
         while i < n:
             if in_triple is not None:
                 if line.startswith(in_triple, i):
@@ -105,7 +112,8 @@ def clean_lines(text: str) -> list[str]:
             ch = line[i]
             if in_str is not None:
                 if ch == "\\":
-                    out.append("  ")
+                    continued = i + 1 == n  # backslash-newline: the string goes on
+                    out.append("  "[: n - i])
                     i += 2
                     continue
                 out.append(" ")
@@ -127,6 +135,8 @@ def clean_lines(text: str) -> list[str]:
                 continue
             out.append(ch)
             i += 1
+        if not continued:
+            in_str = None
         cleaned.append("".join(out))
     return cleaned
 

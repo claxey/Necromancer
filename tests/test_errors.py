@@ -11,6 +11,10 @@ SUBCLASSES = [
     errors.WorkspaceNotIndexedError,
     errors.LLMUnavailableError,
     errors.EmbeddingUnavailableError,
+    errors.ResurrectExistsError,
+    errors.SandboxCreationError,
+    errors.StagingWriteError,
+    errors.ResurrectInternalError,
 ]
 
 

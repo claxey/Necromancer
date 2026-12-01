@@ -25,6 +25,8 @@ workspaces/
 .env
 .env.*
 !.env.example
+# Test fixture with a fake value, kept so the copy exclusions have a .env to skip
+!tests/fixtures/py2_failing_repo/.env
 
 # OS / editor
 .DS_Store

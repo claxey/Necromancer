@@ -71,6 +71,7 @@ class GroqProvider(LLMProvider):
         self.temperature = temperature
         self.retry = replace(retry or RetryPolicy(), retry_after=groq_retry_after)
         self._api_key = SecretStr(secret)
+        self._last_usage: int | None = None
         self._client = httpx.Client(
             base_url=base_url.rstrip("/"), timeout=timeout, transport=transport
         )
@@ -89,7 +90,9 @@ class GroqProvider(LLMProvider):
             "temperature": self.temperature,
             "stream": False,
         }
+        self._last_usage = None
         data = json_object(self._send(body), "Groq")
+        self._last_usage = _total_tokens(data)
         try:
             content = data["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError):
@@ -97,6 +100,10 @@ class GroqProvider(LLMProvider):
         if not isinstance(content, str):
             raise LLMUnavailableError("Unexpected response from Groq: no message content.")
         return content
+
+    def last_usage(self) -> int | None:
+        """Total tokens Groq reported for the most recent generate() call, or None."""
+        return self._last_usage
 
     def close(self) -> None:
         self._client.close()
@@ -140,8 +147,8 @@ class GroqProvider(LLMProvider):
         if status == 429:
             # Keep Groq's own text: it says which limit was hit (per minute or per day).
             raise LLMUnavailableError(
-                f"Groq rate limit reached (HTTP 429) after {self._tries()}{suffix}. Try again later, "
-                "or lower NECROMANCER_LLM_MAX_INPUT_TOKENS."
+                f"Groq rate limit reached (HTTP 429) after {self._tries()}{suffix}. "
+                "Try again later, or lower NECROMANCER_LLM_MAX_INPUT_TOKENS."
             )
         if status in RETRY_STATUSES:
             raise LLMUnavailableError(f"Groq returned HTTP {status} after {self._tries()}{suffix}")
@@ -153,3 +160,12 @@ class GroqProvider(LLMProvider):
 
     def _redact(self, text: str) -> str:
         return text.replace(self._api_key.get_secret_value(), "[redacted]")
+
+
+def _total_tokens(data: dict[str, Any]) -> int | None:
+    """`usage.total_tokens` from a chat completion body, or None if absent or malformed."""
+    usage = data.get("usage")
+    total = usage.get("total_tokens") if isinstance(usage, dict) else None
+    if isinstance(total, int) and not isinstance(total, bool):
+        return total
+    return None

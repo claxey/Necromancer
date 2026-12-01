@@ -46,3 +46,10 @@ class AutopsyReport(BaseModel):
     dependencies: list[Dependency] = []
     findings: list[Finding] = []
     risk: RiskAssessment
+
+
+class AutopsyEnvelope(BaseModel):
+    """The structured autopsy result as stored in `autopsy.json`, with a format version."""
+
+    schema_version: int
+    report: AutopsyReport

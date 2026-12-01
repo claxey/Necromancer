@@ -16,7 +16,7 @@ from necromancer.core.index.files import SKIP_DIRS
 # (name, declared-or-None) pairs, before a Dependency is built.
 ParsedDep = tuple[str, str | None]
 
-_SETUP_INSTALL_REQUIRES = re.compile(r"install_requires\s*=\s*\[(.*?)\]", re.DOTALL)
+_SETUP_INSTALL_REQUIRES_OPEN = re.compile(r"install_requires\s*=\s*\[")
 _QUOTED = re.compile(r"""['"]([^'"]+)['"]""")
 _INLINE_COMMENT = re.compile(r"\s+#.*$")
 
@@ -60,9 +60,58 @@ def _setup_via_ast(text: str) -> list[str] | None:
     return []
 
 
+def _closing_bracket(text: str, i: int) -> int | None:
+    """Index of the `]` closing the list whose `[` ends just before `i`, or None.
+
+    Skips Python string literals (single, double, triple-quoted; backslash escapes) and
+    `#` comments, so a `]` inside `'pkg[extra]==1'` or a comment doesn't end the list.
+    """
+    depth = 1
+    n = len(text)
+    while i < n:
+        c = text[i]
+        if c in "\"'":
+            delim = c * 3 if text.startswith(c * 3, i) else c
+            i += len(delim)
+            while i < n and not text.startswith(delim, i):
+                if text[i] == "\\":
+                    i += 2
+                elif len(delim) == 1 and text[i] == "\n":
+                    break  # an unclosed one-line string ends at the line break
+                else:
+                    i += 1
+            i += len(delim) if text.startswith(delim, i) else 0
+            continue
+        if c == "#":
+            newline = text.find("\n", i)
+            i = n if newline < 0 else newline
+            continue
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+            if depth == 0:
+                return i
+        i += 1
+    return None
+
+
+def setup_install_requires_span(text: str) -> tuple[int, int] | None:
+    """(start, end) of the text between `install_requires=[` and its matching `]`.
+
+    The text-based fallback for setup.py files that won't parse as Python 3. Returns None
+    when there's no `install_requires=[` or the list is never closed.
+    """
+    match = _SETUP_INSTALL_REQUIRES_OPEN.search(text)
+    if match is None:
+        return None
+    end = _closing_bracket(text, match.end())
+    return None if end is None else (match.end(), end)
+
+
 def _setup_via_regex(text: str) -> list[str]:
-    match = _SETUP_INSTALL_REQUIRES.search(text)
-    return _QUOTED.findall(match.group(1)) if match else []
+    span = setup_install_requires_span(text)
+    return _QUOTED.findall(text[span[0] : span[1]]) if span else []
 
 
 def parse_setup_py(text: str) -> list[ParsedDep]:

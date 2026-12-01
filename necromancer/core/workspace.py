@@ -7,6 +7,7 @@ A workspace looks like this:
       repo/              # extracted source files
       index/             # vector store data
       AUTOPSY.md         # generated report
+      autopsy.json       # AutopsyEnvelope: the same report as structured data
 """
 
 from datetime import UTC, datetime
@@ -18,6 +19,7 @@ META_FILENAME = "necromancer.json"
 REPO_DIRNAME = "repo"
 INDEX_DIRNAME = "index"
 REPORT_FILENAME = "AUTOPSY.md"
+AUTOPSY_JSON_FILENAME = "autopsy.json"
 
 
 class WorkspaceMeta(BaseModel):
@@ -51,6 +53,10 @@ class Workspace:
     @property
     def report_path(self) -> Path:
         return self.path / REPORT_FILENAME
+
+    @property
+    def autopsy_json_path(self) -> Path:
+        return self.path / AUTOPSY_JSON_FILENAME
 
     def exists(self) -> bool:
         """True if this folder looks like a Necromancer workspace."""

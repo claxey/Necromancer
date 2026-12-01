@@ -9,9 +9,6 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
 
-import chromadb
-from chromadb.config import Settings as ChromaSettings
-
 from necromancer.core.errors import EmbeddingUnavailableError, WorkspaceNotIndexedError
 from necromancer.core.index.chunker import (
     DEFAULT_CHUNK_LINES,
@@ -38,6 +35,11 @@ def _client(workspace: Workspace) -> Iterator[Any]:
     Closing matters on Windows: until then, SQLite keeps the index files locked and
     the folder can't be deleted or rebuilt.
     """
+    # Imported here, not at module level, so modules that only need file helpers
+    # from `necromancer.core.index` (or the autopsy package) don't load Chroma.
+    import chromadb
+    from chromadb.config import Settings as ChromaSettings
+
     client = chromadb.PersistentClient(
         path=str(workspace.index_dir),
         settings=ChromaSettings(anonymized_telemetry=False),

@@ -6,6 +6,7 @@ tests can compare detector output against an exact expected set.
 """
 
 import io
+import json
 import re
 import zipfile
 from datetime import UTC, datetime
@@ -99,6 +100,9 @@ REGISTRY_DATA: dict[tuple[str, str], dict] = {
     ),
     # Declared ~0.4.5, latest 1.x, released within 3 years -> outdated
     ("npm", "grunt"): _npm("1.6.1", "2023-01-31T12:00:00"),
+    # py2_rules_only_repo: declared ==3.10, latest 6.x, released recently -> outdated,
+    # and choose_bumps bumps it to 6.0.2 (no requires_python data, so latest is used).
+    ("pypi", "pyyaml"): _pypi("6.0.2", "2024-08-06T17:00:00"),
 }
 
 
@@ -152,3 +156,121 @@ def make_indexed_workspace(root: Path, repo: Path = FIXTURE_DIR, *, index: bool 
     if index:
         build_index(ws, FakeEmbedder())
     return ws
+
+
+# --- resurrect fixture: py2_rules_only_repo ---------------------------------
+#
+# A Python 2 project whose only problems are ones `resurrect/rules.py` fixes
+# (print statement, `except X, e:`, `raw_input(`, `.iteritems(`), plus one
+# outdated pinned dependency (PyYAML==3.10, see REGISTRY_DATA). Read-only in
+# the repo; tests work on a copy.
+
+PY2_RULES_ONLY_DIR = Path(__file__).parent / "fixtures" / "py2_rules_only_repo"
+
+
+def copy_py2_rules_only_repo(tmp_path: Path, name: str = "py2_rules_only_repo") -> Path:
+    """Copy py2_rules_only_repo to `tmp_path / name` and return the copy's path."""
+    import shutil
+
+    dest = tmp_path / name
+    shutil.copytree(PY2_RULES_ONLY_DIR, dest)
+    return dest
+
+
+def make_py2_rules_only_workspace(root: Path, *, index: bool = True):
+    """`make_indexed_workspace` with a copy of py2_rules_only_repo as `repo/`."""
+    return make_indexed_workspace(root, PY2_RULES_ONLY_DIR, index=index)
+
+
+# --- end py2_rules_only_repo -------------------------------------------------
+
+
+# --- resurrect fixture: py2_failing_repo ------------------------------------
+#
+# The same kind of project as py2_rules_only_repo (same rule-fixable Python 2
+# code, same PyYAML==3.10 pin), plus one failure no rule covers:
+# `ledger.average` uses Python 2 integer division `/`, so on Python 3
+# `test_average_is_whole_units` gets 575.5 instead of 575. The legacy scan does
+# not flag it and the rules do not change it; the one-line edit in
+# PY2_FAILING_LLM_REPLY (`/` to `//`) fixes it.
+#
+# The fixture holds a `.env` file with a fake value. The loaders also add a
+# folder link named PY2_FAILING_LINK_NAME at copy time (symlinks are unreliable
+# in git and fixture folders on Windows): a directory symlink, or a junction on
+# Windows when symlinks need a privilege this account lacks. If neither can be
+# made, the copy has no link and the loader returns as usual. Read-only in the
+# repo; tests work on a copy.
+
+PY2_FAILING_DIR = Path(__file__).parent / "fixtures" / "py2_failing_repo"
+PY2_FAILING_ENV_FILE = ".env"
+PY2_FAILING_LINK_NAME = "linked"
+PY2_FAILING_UNCOVERED_TEST = "test_ledger.py::test_average_is_whole_units"
+
+PY2_FAILING_LLM_EDIT = {
+    "file": "ledger.py",
+    "old": "return total(entries) / len(entries)",
+    "new": "return total(entries) // len(entries)",
+    "reason": "Python 3 `/` is true division; `//` keeps Python 2's whole-unit result.",
+}
+PY2_FAILING_LLM_REPLY = json.dumps({"edits": [PY2_FAILING_LLM_EDIT]})
+
+
+def py2_failing_provider():
+    """A FakeProvider whose every reply is PY2_FAILING_LLM_REPLY."""
+    from necromancer.core.llm import FakeProvider
+
+    return FakeProvider(reply=PY2_FAILING_LLM_REPLY)
+
+
+def add_fixture_link(repo: Path, target: Path) -> Path | None:
+    """Create `repo / PY2_FAILING_LINK_NAME` linking to the folder `target`.
+
+    Creates `target` (holding one text file) if it does not exist. Tries a
+    directory symlink, then a junction on Windows. Returns the link's path, or
+    None if the platform allows neither.
+    """
+    import os
+
+    target.mkdir(parents=True, exist_ok=True)
+    (target / "shared.txt").write_text("outside the project\n", encoding="utf-8")
+    link = repo / PY2_FAILING_LINK_NAME
+    try:
+        os.symlink(target, link, target_is_directory=True)
+        return link
+    except (OSError, NotImplementedError):
+        pass
+    if os.name == "nt":
+        try:
+            import _winapi
+
+            _winapi.CreateJunction(str(target), str(link))
+            return link
+        except OSError:
+            pass
+    return None
+
+
+def copy_py2_failing_repo(tmp_path: Path, name: str = "py2_failing_repo") -> Path:
+    """Copy py2_failing_repo to `tmp_path / name`, add the folder link, return the copy.
+
+    The link points to `tmp_path / (name + "-link-target")`, outside the copy.
+    """
+    import shutil
+
+    dest = tmp_path / name
+    shutil.copytree(PY2_FAILING_DIR, dest)
+    add_fixture_link(dest, tmp_path / f"{name}-link-target")
+    return dest
+
+
+def make_py2_failing_workspace(root: Path, *, index: bool = True):
+    """`make_indexed_workspace` with py2_failing_repo as `repo/`, plus the folder link.
+
+    The link is added after indexing and points to `root / "link-target"`.
+    """
+    ws = make_indexed_workspace(root, PY2_FAILING_DIR, index=index)
+    add_fixture_link(ws.repo_dir, root / "link-target")
+    return ws
+
+
+# --- end py2_failing_repo ----------------------------------------------------

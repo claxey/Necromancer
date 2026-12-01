@@ -1015,3 +1015,738 @@ New entries go at the bottom. Each entry lists what changed, how it was verified
 - PowerShell reports exit code 1 for git push because git writes progress to stderr; the push itself succeeded.
 
 **Next:** Gemini provider and smoke test; fix the 3 E501 lines.
+
+---
+
+## Entry 37: Requirements for the resurrect spec
+
+**Request:** Write the requirements phase only of a new spec "resurrect" (`necromancer resurrect <workspace>`). No design.md, no tasks.md, no code changes, nothing edited under `.kiro/specs/exhume-and-autopsy/`.
+
+**Done:**
+- Created `.kiro/specs/resurrect/requirements.md` (18 requirements, glossary, decisions) and `.kiro/specs/resurrect/.config.kiro`.
+- Read `.kiro/specs/exhume-and-autopsy/requirements.md` and `necromancer/core/config.py` for style and setting conventions.
+
+**Decisions:**
+- Success for `--force` replacement means the run finished and wrote its report, not that tests pass. A run with failing tests exits 0 with a warning.
+- Rule-based fixes (all of them, including renames) may edit test files, and LLM edits to test files are always rejected. I read "Python 3 syntax fixes" in the brief as "the deterministic rules".
+- `.env*` files are not copied into resurrected/.
+- Proxy variables are not forwarded to the install step. The README must say the sandbox is best-effort and that exhumed code can still read files on disk.
+- Healthy repo (empty plan and passing baseline): no resurrected/ is created, a short report is written.
+- Defaults proposed: max attempts 5, max LLM calls 6, context 3000 tokens, test timeout 120 s, install timeout 300 s, output limit 200000 bytes.
+
+**Verified:**
+- `validate_spec_format` reports no issues after fixing the title, glossary heading, and "User Story" capitalization.
+
+**Next:** User reviews and approves requirements, then the design phase.
+
+---
+
+## Entry 38: Plan to slim dependencies after spec 2
+
+**Request:** After spec 2, make Necromancer very light: remove bulky dependencies one at a time after release, while keeping the code.
+
+**Decisions:**
+- Recorded as a post-spec-2 phase, not started now.
+- Spec 2 (resurrect) design must add no heavy new dependencies: use the standard library (venv, subprocess, shutil, difflib, tempfile) plus what is already installed.
+- Likely first candidates, largest first: sentence-transformers (pulls in PyTorch, several hundred MB) and chromadb. "Keeping the code" read as: move them to optional extras with lazy imports and a fallback, rather than deleting the modules. To confirm with the user when that phase starts.
+
+**Next:** User approves the resurrect requirements; design.md follows, respecting the no-heavy-dependencies rule.
+
+---
+
+## Entry 39: Resurrect design document
+
+**Request:** Write the design phase for the `resurrect` spec (`.kiro/specs/resurrect/design.md`) only, no tasks.md, based on the approved requirements, matching spec 1's design format and respecting the no-heavy-dependency rule.
+
+**Done:**
+- Read `.kiro/specs/resurrect/requirements.md`, `.kiro/specs/exhume-and-autopsy/design.md`, and the referenced source files (`autopsy/*.py`, `llm/*.py`, `config.py`, `workspace.py`, `errors.py`, `cli/main.py`, `tests/conftest.py`, `tests/helpers.py`, `pyproject.toml`, `tests/test_architecture.py`, `index/files.py`) to ground the design in real types and functions.
+- Wrote `.kiro/specs/resurrect/design.md`: Overview, Architecture, Components and Interfaces, spec-1 changes, project layout (`necromancer/core/resurrect/` package), data models (FixPlan/Edit/AttemptRecord/ResurrectionReport), working-copy/atomic-swap design, rule-based fixes, manifest version bumps, LLM edit protocol (prompt layout, validation, token accounting), sandbox (env allowlist, canary test, process-tree kill, output capping, environmental-failure classification), test discovery and smoke-test generation, test-integrity checker, the fix-loop state machine, orchestration, config additions, new error types, CLI command, seven correctness properties with a property-reflection section, error-handling table, and testing strategy.
+- Ran `validate_spec_format` on `design.md`; fixed two "malformed property heading" errors (a `### Property Reflection Notes` heading and a paragraph starting with "Property 3" both matched the property-heading pattern) by rewording, and added the two sections (`## Architecture`, `## Components and Interfaces`) the validator reported missing. Final run: no issues.
+
+**Decisions:**
+- `run_autopsy` (spec 1) gains one additive write: `autopsy.json` (a new `AutopsyEnvelope` model) next to `AUTOPSY.md`, so resurrect can read structured results without parsing Markdown. `Workspace` gains an `autopsy_json_path` property. Staleness is judged by schema version, parse success, and `repo/`'s newest mtime vs. the stored `generated_at` — no full re-hash needed to decide whether to re-autopsy.
+- A fourth small spec-1 change: extract `legacy.py`'s inline iteritems-exclusion regex fragment into a named constant so `rules.py` can reuse it instead of duplicating it (regex text unchanged, no test changes needed).
+- A fifth small spec-1 change: `GroqProvider` gains `last_usage()` reading Groq's `usage.total_tokens` field, behind a `UsageReportingProvider` Protocol resurrect checks with `isinstance`. `LLMProvider.generate`'s signature is not changed; `OllamaProvider`/`FakeProvider` are left as-is and simply report no usage.
+- No retrieval/embeddings in resurrect: LLM context comes from locating files named in test failure output and reading excerpts around them, not from `necromancer.core.index`. This keeps `chromadb`/`sentence-transformers` out of resurrect's import graph entirely, ahead of the planned post-spec-2 slimming (Entry 38).
+- Sandbox env allowlist is built from an explicit, hard-coded list of names (never `os.environ` with keys removed), with fixed, non-inherited `PATH`/`LANG`/`LC_ALL` values on both OSes so output is reproducible and no parent-process value can leak in.
+- Canary test runs a real subprocess but does no networking; `no_network` in `conftest.py` only patches sockets in the test process, so the canary's offline guarantee comes from the script doing no I/O, not from that fixture — called out explicitly in the design so it isn't assumed to cover the child process.
+- `hypothesis` is not currently installed (confirmed via `importlib.util.find_spec`); added as a new dev-only dependency (`hypothesis>=6.100`), never imported by `necromancer.core`/`necromancer.cli`.
+- Process-tree kill uses `taskkill /T /F` on Windows and `os.killpg` with `start_new_session=True` on POSIX, avoiding a new dependency like `psutil`.
+- New fixture `tests/fixtures/py2_failing_repo/` is separate from spec 1's `dead_repo/`, which is left untouched.
+
+**Verified:**
+- Confirmed Python 3.12.10 in `.venv`; confirmed `hypothesis` not installed, `pydantic_settings` already present.
+- Confirmed no existing `LLMProvider` usage-reporting hook (checked `base.py`, `groq.py`, `ollama.py`, `fake.py`).
+- Confirmed `chromadb`/`sentence-transformers` are only imported by `index/store.py` and `llm/embeddings.py` respectively (lazy in the embeddings case), so resurrect avoiding both modules keeps them out of its import path.
+- `validate_spec_format` on `design.md`: no issues after fixes (see Done).
+
+**Next:** User reviews `design.md`. On approval, proceed to tasks.md (not created in this turn).
+
+---
+
+## Entry 40: Resurrect tasks document
+
+**Request:** Write the tasks phase for the `resurrect` spec (`.kiro/specs/resurrect/tasks.md`) from the approved requirements and design, using spec 1's tasks file for format only. No code, no edits to requirements.md, design.md, or anything under `.kiro/specs/exhume-and-autopsy/`.
+
+**Done:**
+- Read `requirements.md`, `design.md`, `.kiro/specs/exhume-and-autopsy/tasks.md`, and only the last DEVLOG entry (39).
+- Wrote `.kiro/specs/resurrect/tasks.md`: 21 top-level tasks (17 groups with 65 sub-tasks, plus 4 checkpoints), each with `_Requirements: ..._` references, plus a Task Dependency Graph (43 waves).
+- Ran `validate_spec_format` on `tasks.md`: no format issues.
+
+**Decisions:**
+- No task is optional. Spec 1 had no `*` tasks, so the seven property tests and the secrets canary test are required.
+- `discovery.py` (`is_test_file`) is built in task 5, before the integrity checker and the edit validator, because both import it. The smoke test generator stays later (task 11).
+- Property tests sit in their own sub-tasks next to the code they test (Properties 1 to 3 after the rules, 7 after the manifests, 6 after the integrity checker, 4 after edit validation, 5 after the environment allowlist).
+- The `subprocess` pytest marker and the skip helper are created first in the sandbox group (9.1) so every real-subprocess test skips cleanly if a venv cannot be created.
+- Two fixtures (rules-only and needs-an-LLM-edit) are used, as the brief asked, in place of the single fixture the design sketched. Both are new folders; `dead_repo/` is untouched.
+- Checkpoints follow tasks 7, 11, 18, and the end (tasks 8, 12, 19, 21). Each checkpoint has its own wave, so the graph serializes work across them.
+
+**Verified:**
+- `validate_spec_format` on `tasks.md`: no format issues. No tests or code were run, since this phase writes no code.
+
+**Next:** User reviews `tasks.md`. On approval, execute tasks one at a time, starting with task 1.1.
+
+---
+
+## Entry 41: Resurrect tasks 1.1, 1.3-1.7 (spec-1 additions, settings, errors, hypothesis)
+
+**Request:** Run all tasks of the resurrect spec (orchestrated; sub-agents implement).
+
+**Done:**
+- 1.1 `AutopsyEnvelope` in autopsy/models.py, exported; `tests/test_autopsy_envelope.py`.
+- 1.3 `_IGNORED_ITERITEMS_PREFIXES` constant in legacy.py, regex text unchanged.
+- 1.4 `GroqProvider.last_usage()` plus `_total_tokens`; test in test_llm.py; wrapped the E501 429-message line in groq.py (same text).
+- 1.5 Six resurrect/sandbox settings in config.py; `tests/test_resurrect_config.py` (22 tests).
+- 1.6 `ResurrectExistsError`, `SandboxCreationError`, `StagingWriteError`, `ResurrectInternalError`; test_errors.py extended.
+- 1.7 `hypothesis>=6.100` in the dev extra; reinstalled, hypothesis 6.170.27.
+
+**Verified (as reported by sub-agents):**
+- Targeted tests passed for each task. Full suite after 1.7: 543 passed, 2 skipped.
+- ruff: only the 2 known E501 lines in ollama.py (66, 85).
+
+**Problems hit:**
+- First full pytest run had 1 failure: `test_cli.py::test_autopsy_workspace_without_index`, PermissionError 13 (Access is denied) during exhume --no-index. Passed on two reruns; likely a Windows/OneDrive file lock, cause not confirmed. Flaky.
+- design.md line 279 names `legacy._ITERITEMS_EXCLUDE_PREFIX`; the code and tasks use `_IGNORED_ITERITEMS_PREFIXES`. Task 2.5 must use the latter.
+- Settings validation errors name the field, not the env var; CLI does not yet catch `ValidationError` (for the CLI task).
+
+**Next:** 1.2 (autopsy.json write) and 2.1 (package skeleton).
+
+---
+
+## Entry 42: Resurrect tasks 1.2, 2.1, 2.2, 3.1, 5.1
+
+**Request:** Run all tasks of the resurrect spec (continued).
+
+**Done:**
+- 1.2 `Workspace.autopsy_json_path`; `run_autopsy` writes `autopsy.json` (AutopsyEnvelope, schema 1) to the workspace even with --output; `AutopsyResult.json_path`.
+- 2.1 `necromancer/core/resurrect/` and `sandbox/` packages.
+- 2.2 `resurrect/rules.py`: `_edit_code_lines`, `_sub_code`, `fix_print`, `RULE_FIXES`, `apply_rule_fixes`; `tests/test_resurrect_rules.py`.
+- 3.1 `resurrect/manifests.py` (requirements.txt, pyproject [project] and Poetry, setup.py via ast location + text edit, never executed); `tests/test_resurrect_manifests.py`.
+- 5.1 `resurrect/discovery.py` (`is_test_file`, `has_usable_tests`, `choose_runner`); `tests/test_resurrect_discovery.py`.
+
+**Verified (as reported by sub-agents):**
+- Full suite after 1.2: 543 passed, 2 skipped (second run). rules: 112 passed with legacy and architecture tests; manifests 11 passed; discovery 47 passed. ruff clean on new files.
+
+**Problems hit:**
+- Flaky Windows PermissionError 13 again, now in `test_cli.py::test_exhume_no_index` (first run only).
+- Importing `resurrect.rules` loads chromadb: legacy.py imports `core.index.files`, which runs `core/index/__init__.py`, which imports store.py (chromadb). discovery.py uses `index/files.py` too. Breaks the design's no-chromadb rule; to fix at checkpoint 8 (lazy import in index/__init__ or store.py).
+
+**Next:** 2.3, 3.2, 5.2.
+
+---
+
+## Entry 43: Resurrect tasks 2.3, 5.2 done; 3.2 property test failed
+
+**Request:** Run all tasks of the resurrect spec (continued).
+
+**Done:**
+- 2.3 `fix_except_comma` (names, dotted names, one-line tuples) registered as `py2-except-comma`; tests added. Multi-line clauses and nested tuples are left unchanged.
+- 5.2 `resurrect/copytree.py` `copy_working_tree`: skips the 7 folders, symlinks and junctions, `.env*` files case-insensitively (reported via on_skip); refuses an existing dst or dst inside src. Stdlib only.
+- 3.2 Property 7 tests added to `tests/test_resurrect_manifests.py` (one per manifest kind, max_examples=100).
+
+**Verified (as reported by sub-agents):**
+- rules tests: 66 passed; copytree: 20 passed, 2 skipped (symlink creation needs privileges, WinError 1314; junction test ran and passed).
+- manifests: 13 passed, 1 failed.
+
+**Problems hit:**
+- Property 7 counterexample for `bump_setup_py_install_requires`: a setup.py that fails `ast.parse` (here a NUL byte in a comment; in practice any Python 2 setup.py) falls back to the regex `install_requires\s*=\s*\[(.*?)\]`, which stops at the `]` of an extras spec like `pkg[security]==0`. The pin is not bumped. The same regex is in autopsy/deps.py, so the autopsy also misses that dependency. Not fixed; waiting on the user's choice.
+- Task 3.2 left in progress; run paused.
+
+**Next:** User decides how to handle the counterexample, then continue with 2.4 and the rest.
+
+---
+
+## Entry 44: Fix setup.py fallback for extras (task 3.2)
+
+**Request:** User chose to fix the Python 2 setup.py fallback in both deps.py and manifests.py.
+
+**Done:**
+- `autopsy/deps.py`: replaced the non-greedy `install_requires` regex with `setup_install_requires_span(text)`, a bracket-aware scan that skips strings and comments. Spec-1 code change.
+- `resurrect/manifests.py`: uses the shared helper (resurrect imports from autopsy, not the reverse).
+- Regression tests in test_deps.py and test_resurrect_manifests.py, including the exact counterexample.
+
+**Verified (as reported by sub-agent):**
+- Manifest + deps tests: 32 passed, Property 7 passes for all three manifest kinds.
+- Full suite: 691 passed, 4 skipped. ruff: only the 2 known E501 lines in ollama.py.
+
+**Problems hit:**
+- Remaining edge case: the autopsy's `_QUOTED` pattern is thrown off by an empty string literal `''` before a pin, while the bump still finds the pin. Not fixed.
+
+**Next:** continue with 2.4 onward.
+
+---
+
+## Entry 45: Resurrect tasks 2.4, 3.3, 5.3, 6.1
+
+**Request:** Run all tasks of the resurrect spec (continued).
+
+**Done:**
+- 2.4 `fix_raw_input`, `fix_xrange`, `fix_unicode` (call forms), `fix_basestring` (bare word); attribute calls and `def` names are not renamed.
+- 3.3 `choose_bumps` / `ReleaseSelector` / `BumpChoice` in manifests.py: newest release compatible with the running Python, per-run cache, needs-review on lookup failure; dead/unknown/alive/unpinned never bumped.
+- 5.3 `hash_tree`, `verify_tree_unchanged`, `check_resurrected_target`, `swap_into_place` (Windows-safe via a resurrected.old backup), `remove_tree`/`discard_staging` with read-only handling and a bounded PermissionError retry.
+- 6.1 `resurrect/integrity.py`: `snapshot_test_file`, `check_integrity` (deleted/renamed files, lost tests/classes, fewer assertions, 10 skip markers, pytest config deselection, conftest collect_ignore/hooks), `is_pytest_config_file`.
+
+**Verified (as reported by sub-agents):**
+- rules 103 passed; copytree 35 passed, 3 skipped (symlink privilege); manifests + registry 46 passed; integrity 46 passed. ruff check clean on changed files.
+
+**Problems hit:**
+- Legacy rules flag `obj.unicode(` and `def unicode(`; the fixes skip them on purpose, so those findings stay for review.
+- npm bump choices have no package.json bump function yet; task 4.1 should treat them as needs-review.
+- `os.path.isjunction` (used by copytree.py) is Python 3.12+, but pyproject allows 3.11. To resolve at checkpoint 8.
+- chromadb still imported transitively via discovery.py and legacy.py -> core.index. Checkpoint 8.
+- `ruff format --check` flags lines from 3.1 (not enforced by the project's checks).
+
+**Next:** 2.5, 6.2, 7.1.
+
+---
+
+## Entry 46: Resurrect tasks 2.5, 6.2, 7.1
+
+**Request:** Run all tasks of the resurrect spec (continued).
+
+**Done:**
+- 2.5 `fix_iteritems` (iteritems/iterkeys/itervalues), reusing `legacy._IGNORED_ITERITEMS_PREFIXES`; six/future.utils calls left alone.
+- 6.2 Property 6 tests in test_resurrect_integrity.py: any single loss is flagged, 1-3 gains are not.
+- 7.1 `resurrect/llm_edit.py`: Edit, RejectedEdit, EditResponse (pydantic strict), `parse_response` (bare JSON or exactly one fenced block), `UsageReportingProvider`, `provider_reported_tokens`.
+
+**Verified (as reported by sub-agents):**
+- rules 122 passed; integrity 49 passed (Property 6, no counterexample); llm_edit 33 passed. ruff clean on changed files. llm_edit.py does not load chromadb.
+
+**Problems hit:**
+- Property 6 covers single losses only; a loss paired with a gain of the same kind (remove one assert, add another) is not flagged by count-based checks.
+
+**Next:** 2.6, 7.2.
+
+---
+
+## Entry 47: Resurrect tasks 2.6, 7.2
+
+**Request:** Run all tasks of the resurrect spec (continued).
+
+**Done:**
+- 2.6 `fix_has_key`: `k in d` at safe boundaries, `k not in d` for `not d.has_key(k)`, `(k in d)` elsewhere; nested parens, call receivers, multi-line args left unchanged. `_edit_code_lines_at` helper added.
+- 7.2 `validate_edit` and `resolve_edit_path` in llm_edit.py with 16 stable `RejectionReason` codes and `REJECTION_MESSAGES`. Rejects absolute/UNC/drive paths, colons (alternate data streams), `..`, symlink/junction escapes, hard links, missing/non-text files, test files (incl. generated smoke test), `.env*`, `old` empty/missing/not unique, over 40 lines or half the file, no-op edits. Line endings normalized to LF for matching.
+
+**Verified (as reported by sub-agents):**
+- rules 173 passed; llm_edit 77 passed, 1 skipped (symlink privilege; junction test ran). ruff clean.
+
+**Decisions:**
+- Kept the extra hard-link rejection (not in the spec): a hard link in the staging copy could point outside it.
+
+**Problems hit:**
+- 1-2 line files can never be LLM-edited (half-file rule, as Requirement 5.4.5 is written).
+- llm_edit.py now also loads chromadb via `core.index.files.decode_text`. Checkpoint 8.
+
+**Next:** 2.7, 7.3.
+
+---
+
+## Entry 48: Resurrect tasks 2.7, 2.8, 7.3, 7.4
+
+**Request:** Run all tasks of the resurrect spec (continued).
+
+**Done:**
+- 2.7 `fix_removed_module` with `_MODULE_REWRITE` (urllib2, ConfigParser, cPickle, Queue, StringIO, cStringIO); keeps aliases; `import X` becomes `import T as X`; mixed urllib2 names split onto one line with `;`. Leaves an import unchanged when a used name doesn't exist in the target (e.g. urllib2.HTTPError, SafeConfigParser).
+- 2.8 `fix_octal` (legacy regex; `0755L` left alone) and `fix_ur_literal` (drops only the `u`; comment on the \u escape difference).
+- 7.3 `apply_edits` / `EditApplication` / `AppliedChange`: validated against current state, keeps encoding and line endings, reverts a .py file to exact bytes if it parsed before and fails after; new reason `new_not_encodable`.
+- 7.4 Prompt building in llm_edit.py: traceback path parsing, +-20-line excerpts (tests read-only), `<unresolved>` and `<previous-rejections>` blocks, token budget (test output cut first, then excerpts), tag escaping copied from summary.py with an equality test, and a `[redacted]` pass for secret values.
+
+**Verified (as reported by sub-agents):**
+- rules 252 passed; llm_edit 101 passed, 1 skipped. ruff check clean.
+
+**Problems hit:**
+- legacy.py also flags HTMLParser, httplib, urlparse under py2-removed-module, but they have no templates, so those findings remain after the rule pass.
+- Test-output truncation keeps the end (pytest summary) rather than summary.py's head truncation; design says to reuse the head version.
+- chromadb import chain still open (llm_edit, discovery, integrity, rules). Checkpoint 8.
+
+**Next:** 2.9, 7.5.
+
+---
+
+## Entry 49: Resurrect tasks 2.9, 2.10, 4.1, 7.5
+
+**Request:** Run all tasks of the resurrect spec (continued).
+
+**Done:**
+- 2.9 `apply_rule_fixes` returns `RuleFixResult(text, rule_ids, lines_changed)` (was a 2-tuple; tests updated). Order documented: print first, renames, has_key, removed-module, octal and ur-literal last.
+- 2.10 Property 1 (idempotence) for every RULE_FIXES entry and for apply_rule_fixes.
+- 4.1 `resurrect/plan.py`: FixItem, FixPlan, `build_fix_plan(report, bumps=None)`; 5 tiers; removed-module findings rule-fixable only for templated modules (new `rules.fixable_module`); npm and missing bumps are needs-review. Sort key uses `path or manifest`.
+- 7.5 Property 4 (edits never write outside staging), with junctions planted inside staging.
+
+**Verified (as reported by sub-agents):**
+- rules 268 passed (Property 1, no counterexample); plan 37 passed; llm_edit 102 passed, 1 skipped (Property 4, no counterexample). ruff clean.
+
+**Problems hit:**
+- design.md still shows the 2-tuple `apply_rule_fixes` signature and the `path or ""` sort key.
+
+**Next:** 2.11, then checkpoint 8 (includes the chromadb import fix and the Python 3.11 `isjunction` issue).
+
+---
+
+## Entry 50: Resurrect task 2.11 done; 2.12 cancelled twice; status check
+
+**Request:** Continue the resurrect run, then a status report.
+
+**Done:**
+- 2.11 Property 2 (fixes never touch strings or comments) in test_resurrect_rules.py. It found a real bug in spec-1 `legacy.clean_lines`: the second line of a backslash-continued one-quote string was treated as code. Fixed in legacy.py (state carries over; the trailing backslash blanks to 1 char); regression test in test_legacy.py.
+
+**Verified (as reported by sub-agent):**
+- rules 280 passed; full suite 842 passed, 6 skipped; ruff clean on changed files.
+
+**Problems hit:**
+- 2.12 (Property 3) was dispatched twice and both runs were cancelled before reporting. Partial edits to test_resurrect_rules.py may exist; the next run must check for them.
+- Possible remaining clean_lines gap: backslash-escaped quotes inside triple-quoted strings (not observed).
+- `git status` shows logo.txt modified; not changed by this run.
+- Tasks: 38 of 86 completed, nothing in progress. Nothing committed since c74ee58/6385363.
+
+**Next:** re-run 2.12, then checkpoint 8 (chromadb import chain, Python 3.11 `isjunction`).
+
+---
+
+## Entry 51: Resurrect task 2.12 and checkpoint 8
+
+**Request:** Continue the resurrect run.
+
+**Done:**
+- 2.12 Property 3 (fixed constructs parse as Python 3), one short parameterized test; replaced a ~440-line partial section left by a cancelled run.
+- Checkpoint 8 fixes:
+  - `core/index/store.py`: chromadb imported inside `_client()` instead of at module level, so resurrect modules no longer load it. test_index.py telemetry test now patches `chromadb.PersistentClient`.
+  - New `tests/test_resurrect_imports.py`: imports each resurrect module in a fresh subprocess and asserts chromadb and sentence_transformers stay unloaded.
+  - `copytree.is_junction` with a Python 3.11 Windows fallback (lstat reparse tag); used in copytree.py, llm_edit.py and tests.
+  - Wrapped the 2 long lines in ollama.py (same text).
+
+**Verified (as reported by sub-agents):**
+- rules + legacy: 358 passed (Property 3, no counterexample).
+- ruff check .: All checks passed.
+- Full suite: 1147 passed, 6 skipped, first run. test_architecture.py passes.
+
+**Problems hit:**
+- Property 3 generators are narrower than the discarded version (no has_key precedence variety).
+- Not run under a real Python 3.11 (only 3.12 installed).
+
+**Next:** task 9 (sandbox: env allowlist, process runner, venv, classifier, secrets canary).
+
+---
+
+## Entry 52: Resurrect tasks 9.1-9.4 (sandbox env and process runner)
+
+**Request:** Continue the resurrect run.
+
+**Done:**
+- 9.1 `subprocess` pytest marker; session fixtures `require_subprocess` and `sandbox_venv` (stdlib venv, no pip) in conftest.py that skip instead of fail; test_subprocess_fixtures.py; test_resurrect_imports.py marked subprocess.
+- 9.2 `sandbox/env.py` `build_env` and `allowlist`: explicit per-OS tables, never iterates os.environ; reads only SYSTEMROOT, SYSTEMDRIVE, WINDIR, COMSPEC, PATHEXT by name with fixed fallbacks; fixed PATH tail; temp home vars; test step adds unreachable proxies (127.0.0.1:9) and PIP_NO_INDEX=1.
+- 9.3 Property 5 (planted secrets never in build_env output), both platforms and steps.
+- 9.4 `sandbox/proc.py` `run_sandboxed` / `SandboxResult`: env passed as given, merged output read on a daemon thread with a byte cap, timeout, `taskkill /T /F` by absolute path on Windows (killpg on POSIX), reaps the child, kills the tree on Ctrl-C.
+
+**Verified (as reported by sub-agents):**
+- fixtures/imports 13 passed; env 20 passed (Property 5, no counterexample); proc 25 passed in 13.1 s (with imports). ruff clean.
+
+**Problems hit:**
+- requirements.md 7.2 (parent PATH, shorter list) disagrees with design.md's fixed-PATH tables; code follows the design.
+- Windows PATH tail is fixed to C:\Windows paths, wrong if Windows lives elsewhere.
+- A Windows descendant that outlives its parent and keeps the pipe open can't be killed after the parent exits (would need a job object); run_sandboxed returns after 2 s anyway.
+- POSIX killpg path not run (Windows only).
+
+**Next:** 9.5 venv, 9.6 classifier.
+
+---
+
+## Entry 53: Resurrect tasks 9.5-9.8 (venv, classifier, secrets canary, real-process tests)
+
+**Request:** Continue the resurrect run.
+
+**Done:**
+- 9.5 `sandbox/venv.py`: `create_venv` runs `python -m venv` through `run_sandboxed` in a `necromancer-sandbox-*` temp folder outside the workspace; `SandboxVenv` records interpreter version; cleanup on any error or Ctrl-C; `remove_venv` refuses folders it didn't create; `sandbox_venv` context manager.
+- 9.6 `sandbox/classify.py`: `is_environmental_failure` (True only if every failure block is environmental) and `split_failures`; connection, DNS, URLError, proxy (incl. 127.0.0.1:9), missing upper-case key/token names or os.environ lookups. Assertion failures and other exceptions veto.
+- 9.7 Secrets canary test (real venv, real child via run_sandboxed, both steps): planted GROQ_API_KEY, GEMINI_API_KEY, NECROMANCER_* and a .env in the parent cwd; parent load_settings sees them; the child sees none of the names or values.
+- 9.8 Real-process tests: exit codes 0 and 7, timeout kills child and grandchild (checked by PID), output cap.
+
+**Verified (as reported by sub-agents):**
+- classify 24 passed; venv + imports 23 passed; env (with canary) 21 passed, no skips; proc 12 passed in 7.1 s. ruff clean.
+
+**Problems hit:**
+- `create_venv(with_pip=True)` (the real-run default) not exercised by a test yet; planned for 10.1.
+- What the canary does not prove (for the README): exhumed code can still read files on disk (e.g. a .env elsewhere) and open raw sockets.
+
+**Next:** 10.1 runner.
+
+---
+
+## Entry 54: Docker kept as a contingency
+
+**Request:** User asked about a Dockerfile for the sandbox, then decided not to build it now: keep it as a contingency and do it only when asked.
+
+**Decisions:**
+- No Dockerfile or container sandbox for now. The resurrect sandbox stays the venv + env allowlist design, documented as best-effort.
+- If asked later: a container would add file-system and network isolation that the venv sandbox cannot give (exhumed code can read files on disk and open raw sockets). It would need Docker installed, which hasn't been checked on this machine.
+
+**Problems hit:**
+- Task 10.1 (runner) was cancelled mid-run and is still marked in progress; it may have left a partial `resurrect/runner.py` or test file. The next run must check for that first.
+
+**Next:** Resume 10.1 when the user says continue.
+
+---
+
+## Entry 55: Resurrect task 10.1 (runner)
+
+**Request:** Continue the resurrect run.
+
+**Done:**
+- Checked for leftovers from the cancelled 10.1 run: none.
+- `resurrect/runner.py`: `run_install` (venv with pip, one `pip install pytest -r <abs>` per top-level requirements*.txt, install env, temp-folder cwd, install timeout; project itself not installed), `run_tests` (`pytest -q -p no:cacheprovider` in the staging copy with the test-step env), `parse_pytest_summary`, `install_status`, `map_test_outcome`, `InstallResult`/`TestStepResult`, `InstallFn`/`RunTestsFn` protocols.
+- `tests/test_resurrect_runner.py`: parsing, mapping, mocked argv/cwd/env/timeouts, Ctrl-C cleanup, fakes, offline `create_venv(with_pip=True)`; a real pip install test gated on `NECROMANCER_ONLINE_TESTS=1`.
+
+**Verified (as reported by sub-agent):**
+- runner + imports: 41 passed, 1 skipped (the online-only test). ruff clean.
+
+**Problems hit:**
+- One dispatch failed with "Agent 'spec-task-execution' not found in registry"; it worked on the next try.
+- Only top-level requirements*.txt are installed; projects that declare deps only in setup.py/pyproject get pytest alone.
+
+**Next:** 10.2.
+
+---
+
+## Entry 56: Resurrect tasks 10.2, 11.1
+
+**Request:** Continue the resurrect run.
+
+**Done:**
+- 10.2 Runner tests: pip start failure recorded as install-failed; output-limit keeps output; exact install/test env difference pinned (`REQ_8_7_DIFF`, uppercase and lowercase proxy names, PIP_NO_INDEX). Skipping the test step after a failed install is left to the loop (13.x).
+- 11.1 `resurrect/smoke.py`: `generate_smoke_test` writes `test_necromancer_smoke.py` text with one import check per top-level module and one entry-point `--help` check (30 s, closed stdin); lexical scan only; console scripts are called via `python -c` since the project isn't installed; pass = no traceback/SyntaxError within 30 s; a project with nothing to check gets one failing test.
+
+**Verified (as reported by sub-agents):**
+- runner 27 passed, 1 skipped (online-only); smoke + imports 38 passed. ruff clean.
+
+**Problems hit:**
+- Requirement 8.7 names only uppercase proxy vars; env.py and the test also set lowercase ones (from design.md).
+
+**Next:** checkpoint 12.
+
+---
+
+## Entry 57: Resurrect checkpoint 12 (sandbox, runner, smoke test)
+
+**Request:** Continue the resurrect run.
+
+**Done:**
+- Ran the checkpoint; no code changes needed.
+
+**Verified (as reported by sub-agent):**
+- ruff check .: All checks passed.
+- Full suite: 1269 passed, 7 skipped, 0 failed (55 s). Skips: POSIX-only colon names, symlink privilege (WinError 1314) x5, online-only pip install.
+- `-m "not subprocess"`: 1232 passed, 6 skipped, 38 deselected.
+- test_architecture 3 passed, test_resurrect_imports 18 passed, secrets canary ran and passed.
+- No leftover `necromancer-sandbox-*` temp folders (0 before and after).
+
+**Next:** task 13 (fix loop).
+
+---
+
+## Entry 58: Resurrect task 13.1 (loop models and baseline)
+
+**Request:** Continue the resurrect run.
+
+**Done:**
+- `resurrect/loop.py`: `AttemptRecord`, `TestResultSummary`, `BaselineResult`, re-exported `AppliedChange`; `run_baseline` copies repo/ to `<workspace>/resurrected.baseline.tmp`, adds the smoke test only if there are no usable tests, runs install then tests (skips tests on install failure), and always removes the scratch copy and venv (also on Ctrl-C). Refuses a scratch dir that overlaps repo/.
+- `tests/test_resurrect_loop.py` with a recording fake runner.
+
+**Verified (as reported by sub-agent):**
+- loop + imports: 33 passed. ruff clean. test_architecture passes.
+
+**Decisions:**
+- `TestResultSummary` lives in loop.py (not report_model.py) to avoid a circular import; task 14.1 should re-export it.
+- No provider parameter on the baseline; FakeProvider comes in with run_loop (13.2-13.4).
+
+**Next:** 13.2.
+
+---
+
+## Entry 59: Resurrect task 13.2 (attempt 1, rule-based)
+
+**Request:** Continue the resurrect run.
+
+**Done:**
+- `loop.run_rule_attempt`: snapshot tests, `apply_rules_to_tree` on all .py files (tests included, encoding and line endings kept), `apply_bumps` for PyPI bump choices (`rule:dependency-bump`), integrity check (revert all on violation), smoke test written when given, install then tests. Returns `RuleAttemptResult` with the record, summary, separate test-file changes, and the venv (`close()` removes it).
+- Tests in test_resurrect_loop.py: fixed Python 2 tree passes on attempt 1, empty plan still runs, bumps, smoke test, install failure, Ctrl-C cleanup, integrity revert.
+
+**Verified (as reported by sub-agent):**
+- loop + imports: 40 passed. ruff clean.
+
+**Problems hit:**
+- New rule id `dependency-bump` is not in the design; rename if the report wants another name.
+- Unexpected errors inside attempt 1 still propagate (Requirement 10.10 is task 13.3).
+
+**Next:** 13.3.
+
+---
+
+## Entry 60: Paused until tomorrow
+
+**Request:** Pause the project; development resumes tomorrow.
+
+**Done:**
+- Stopped dispatching tasks. No new code written in this step.
+
+**Problems hit:**
+- Task 13.3 (LLM attempts in the fix loop) was cancelled mid-run and is still marked in progress. It may have left partial edits in `necromancer/core/resurrect/loop.py` or `tests/test_resurrect_loop.py`. Next session: check those files and run tests/test_resurrect_loop.py before redoing 13.3.
+- Nothing from spec 2 is committed to git yet (last commit 6385363).
+
+**Next:** Resume at 13.3, then 13.4 (stop conditions), 14 (report), 15 (orchestration), 16 (CLI), 17-18 (fixtures, edge cases), 19 checkpoint, 20 docs, 21 final checkpoint.
+
+---
+
+## Entry 61: Resurrect task 13.3 (LLM attempts)
+
+**Request:** Continue the resurrect run after the pause.
+
+**Done:**
+- Found that the cancelled run had left a complete `run_llm_attempt` and `LoopState` in loop.py; reviewed and kept it unchanged.
+- Added 8 tests to tests/test_resurrect_loop.py with a scripted FakeProvider: integrity revert then pass; LLM edit to pyproject addopts reverted byte-exact, rejection fed to the next prompt, then pass; test-file edit rejected; invalid JSON; provider error sets the stop flag; one call per generate despite internal retries, with token usage; unexpected error recorded and earlier records kept; install re-run only after a manifest edit.
+
+**Verified (as reported by sub-agent):**
+- loop + imports: 48 passed, 0 skipped. ruff clean.
+
+**Decisions:**
+- Integrity check runs before the test step (design.md), not after as tasks.md wording says.
+- Attempt number comes from `state.next_number`. All-environmental failures are left to 13.4's stop rule.
+
+**Next:** 13.4 (stop conditions).
+
+---
+
+## Entry 62: Resurrect task 13.4 (outer loop and stop conditions)
+
+**Request:** Continue the resurrect run.
+
+**Done:**
+- `loop.run_loop` returns `LoopResult` (all records, stop reason, final summary, test-file changes, LLM calls, warnings, skipped work, baseline). Stop reasons checked before each attempt in order: tests_passed, max_attempts, llm_unavailable_or_capped (no-llm, cap 0, UnavailableProvider, earlier provider error, cap reached), no_edits_applied_twice, environmental_only. Venvs closed in try/finally. `REAUTOPSY_START`/`REAUTOPSY_END` names exposed for task 15.
+- Tests for each stop, the stop order, Ctrl-C cleanup and progress order.
+
+**Verified (as reported by sub-agent):**
+- loop + imports: 66 passed. ruff clean.
+
+**Problems hit:**
+- run_loop returns LoopResult instead of design.md's tuple, and stop_reason is `tests_passed` where the report expects None; task 14 must map it.
+- If StagingWriteError, SandboxCreationError or Ctrl-C escapes run_loop, the partial attempt records are not returned.
+
+**Next:** task 14 (report model and RESURRECTION.md).
+
+---
+
+## Entry 63: Resurrect task 14.1 (report model)
+
+**Request:** Continue the resurrect run.
+
+**Done:**
+- `resurrect/report_model.py`: `ResurrectionReport` (all design fields plus warnings and llm_calls), `RiskDelta` (with `from_reports`, `worse`, `after_may_be_affected`), `ResultKind`, `report_stop_reason` (tests_passed becomes None, also enforced by a validator); re-exports TestResultSummary, AttemptRecord, StopReason, AppliedChange.
+- `tests/test_resurrect_report_model.py`.
+
+**Verified (as reported by sub-agent):**
+- report model + imports: 32 passed. ruff clean.
+
+**Next:** 14.2 (RESURRECTION.md rendering).
+
+---
+
+## Entry 64: Resurrect task 14.2 (RESURRECTION.md rendering)
+
+**Request:** Continue the resurrect run.
+
+**Done:**
+- `resurrect/render.py` `render_resurrection_md(report, *, secrets=())`: all sections in the design order, short form for healthy projects, spec-1 escaping helpers reused, rule/LLM/other change tables with totals, baseline vs final table, every attempt, smoke test shown as added (smoke test only), Security Notice with best-effort / not a full sandbox wording, the 8.9 limits and the working directory. Constants `WORSE_RATING` and `AFTER_MAY_BE_AFFECTED` for the CLI to reuse.
+- `tests/test_resurrect_report.py` (12 tests), including a planted fake GROQ_API_KEY that never appears in the output.
+
+**Verified (as reported by sub-agent):**
+- report + imports: 32 passed. ruff clean.
+
+**Decisions:**
+- Redaction depends on the caller passing `secrets=llm_edit.secret_values(settings)` (render.py depends only on report_model.py, per design). Orchestration task 15 must do this.
+
+**Problems hit:**
+- Foreground shell cut commands off (exit -1); sub-agent ran checks through a background process.
+
+**Next:** 14.3.
+
+---
+
+## Entry 65: Resurrect task 14.3 (after-autopsy)
+
+**Request:** Continue the resurrect run.
+
+**Done:**
+- New `resurrect/after.py`: `run_after_autopsy(staging_dir, before, ...)` runs parse_dependencies, check_dependencies, scan_repo and score_risk on the staging copy (no run_autopsy, no LLM, no index, nothing written); builds an in-memory AutopsyReport and a `RiskDelta.from_reports`; any `unknown` dependency sets `after_may_be_affected`.
+- `tests/test_resurrect_after.py`: unchanged copy, fixed copy deltas, one failed lookup, registry offline, nothing written and repo/ unchanged.
+
+**Verified (as reported by sub-agent):**
+- after + imports: 26 passed. ruff clean.
+
+**Problems hit:**
+- Foreground shell cut commands off again; checks ran in a background process.
+
+**Next:** task 15 (orchestration).
+
+---
+
+## Entry 66: Resurrect task 15.1 (loading the stored autopsy)
+
+**Request:** Continue the resurrect run.
+
+**Done:**
+- `resurrect/__init__.py`: `load_autopsy` (reuses a fresh autopsy.json, else runs run_autopsy imported lazily, errors pass through unchanged), `read_fresh_autopsy` (stale if missing, unreadable, invalid, wrong schema_version, or older than the newest file under repo/; ties are fresh, nanosecond compare), `newest_mtime_ns`, `LoadedAutopsy`.
+- `tests/test_resurrect_load.py` (10 tests) with the real run_autopsy and fakes.
+
+**Verified (as reported by sub-agent):**
+- load + imports: 31 passed; ruff clean. chromadb and sentence_transformers stay unloaded.
+
+**Decisions:**
+- The staleness walk skips nothing in repo/ (worst case an extra autopsy, never a stale reuse).
+
+**Next:** 15.2 (resurrect() orchestration).
+
+---
+
+## Entry 67: Resurrect task 15.2 (resurrect() orchestration)
+
+**Request:** Continue the resurrect run.
+
+**Done:**
+- New `resurrect/orchestrate.py`: `resurrect()` and `ResurrectResult`. Order: workspace check, resurrected/ exists check, hash repo/, provider (lazy, UnavailableProvider on error or when LLM off), load_autopsy, choose_bumps, build_fix_plan, healthy short circuit (empty plan + passing baseline: no resurrected/), copy to resurrected.tmp, run_loop, re-autopsy, report, render with secrets, verify repo/ hash, swap, rename RESURRECTION.md.tmp into the workspace. Cleanup on any error or Ctrl-C keeps the old resurrected/ and RESURRECTION.md.
+- `loop.run_loop` gained an optional `baseline=` so the baseline isn't run twice.
+- `resurrect/__init__.py` re-exports resurrect and ResurrectResult.
+- `tests/test_resurrect_orchestration.py` (11 tests), repo/ hash checked in every case.
+
+**Verified (as reported by sub-agent):**
+- orchestration + imports: 33 passed; loop/load/report/after/architecture regression: 78 passed. ruff clean.
+
+**Decisions:**
+- Result mapping: tests_passed -> tests pass; max_attempts -> tests fail; other stops -> stopped early. Test-file changes appear only in their own section.
+
+**Problems hit:**
+- No test yet for a non-empty plan with a passing baseline (task 15.3).
+
+**Next:** 15.3.
+
+---
+
+## Entry 68: Resurrect task 15.3 (healthy short circuit)
+
+**Request:** Continue the resurrect run.
+
+**Done:**
+- Reviewed the short circuit in orchestrate.py; no code changes needed.
+- Added 3 tests to test_resurrect_orchestration.py: healthy project with an existing resurrected/ (no --force raises ResurrectExistsError first; with --force the old copy is left alone and no prompts are sent); empty plan with a failing baseline reaches the LLM; non-empty plan with a passing baseline still runs attempt 1 and fixes setup.py.
+
+**Verified (as reported by sub-agent):**
+- orchestration: 14 passed. ruff clean.
+
+**Next:** task 16 (CLI command).
+
+---
+
+## Entry 69: Resurrect task 16.1 (resurrect CLI command)
+
+**Request:** Continue the resurrect run.
+
+**Done:**
+- `necromancer resurrect <workspace> [--max-attempts N] [--max-llm-calls N] [--no-llm] [--force]` in cli/main.py: flag range checks first, start-up notice (points to README#security-and-sandbox-limits), provider skipped for --no-llm or a 0 cap, NecromancerError -> exit 1, closing summary (risk and tests before/after, attempts, LLM calls, working copy, report path) and warnings on stderr.
+- New shared `_settings()`: invalid settings now give a clean exit-1 message naming the env var (no value shown) for exhume, autopsy and resurrect.
+- `test_resurrect_help_lists_options` in test_cli_smoke.py.
+
+**Verified (as reported by sub-agent):**
+- CLI + architecture tests: 23 passed. ruff clean. Manual CliRunner checks: --max-attempts 0, a negative sandbox timeout, and a missing workspace each exit 1 with no traceback.
+
+**Problems hit:**
+- The README heading "Security and sandbox limits" doesn't exist yet; task 20.3 must add it with that exact name.
+
+**Next:** 16.2 (CLI tests).
+
+---
+
+## Entry 70: Resurrect task 16.2 (CLI tests)
+
+**Request:** Continue the resurrect run.
+
+**Done:**
+- `tests/test_resurrect_cli.py` (20 tests): success and already-healthy summaries, each warning, notice before the summary, flags passed through, no provider for --no-llm, invalid flag values, invalid setting (variable named, value hidden), and real-core errors for a missing workspace, missing repo/ and existing resurrected/ (workspace byte-identical). No traceback in any expected error.
+- No changes to cli/main.py.
+
+**Verified (as reported by sub-agent):**
+- test_resurrect_cli + test_cli: 36 passed. ruff clean.
+
+**Problems hit:**
+- shutil.rmtree on a copied fixture hit WinError 5 on Windows; the test builds the no-repo workspace directly instead.
+
+**Next:** task 17 (fixture repos and end-to-end tests).
+
+---
+
+## Entry 71: Resurrect tasks 17.1, 17.2 (fixture repos)
+
+**Request:** Continue the resurrect run.
+
+**Done:**
+- 17.1 `tests/fixtures/py2_rules_only_repo/` (ledger.py, test_ledger.py with 6 tests, requirements.txt pinning PyYAML==3.10, README). Added a PyYAML entry to FakeRegistry data and helpers `copy_py2_rules_only_repo` / `make_py2_rules_only_workspace`.
+- 17.2 `tests/fixtures/py2_failing_repo/`: same plus Python 2 integer division in `average` that only an LLM edit (`/` to `//`) fixes, a fake `.env`, and a folder link made at copy time (symlink, else junction). Helpers `copy_py2_failing_repo`, `make_py2_failing_workspace`, `py2_failing_provider`, `PY2_FAILING_LLM_REPLY`.
+- `.gitignore`: exception `!tests/fixtures/py2_failing_repo/.env` so the fake .env is kept in git.
+- `tests/test_resurrect_fixtures.py`: 19 tests proving both fixtures behave as claimed (rules-only passes after rules; failing repo has exactly one failure until the scripted edit).
+
+**Verified (as reported by sub-agents):**
+- fixtures tests: 19 passed, no skips. ruff check tests clean.
+
+**Problems hit:**
+- A plain `pytest` run collects the fixtures' Python 2 test_ledger.py files and fails on SyntaxError. Needs `collect_ignore_glob = ["fixtures/*"]` in tests/conftest.py before the next full run.
+
+**Next:** fix fixture collection, then 17.3 (end-to-end tests).
+
+---
+
+## Entry 72: Resurrect task 17.3 (end-to-end tests)
+
+**Request:** Continue the resurrect run.
+
+**Done:**
+- `tests/conftest.py`: `collect_ignore_glob = ["fixtures/*"]` so a plain pytest run no longer collects the Python 2 fixture tests (collect-only: 1421 tests, none under tests/fixtures).
+- `tests/test_resurrect_e2e.py` (3 tests, subprocess-marked) driving `necromancer resurrect` through CliRunner with a fake pip install and a real child pytest run: rules-only fixture passes at attempt 1 with zero prompts; failing fixture passes at attempt 2 after one scripted edit; --no-llm ends failing with exit 0 and both warnings. Each checks RESURRECTION.md sections in order, .env and the link excluded and listed, repo/ hash unchanged, no leftover temp dirs.
+- No core code changes.
+
+**Verified (as reported by sub-agent):**
+- e2e: 3 passed in 8 s. ruff check tests clean.
+
+**Next:** task 18 (edge-case tests).
+
+---
+
+## Entry 73: Paused; progress saved to git
+
+**Request:** Pause the project and save progress.
+
+**Done:**
+- Task 18.1 (loop edge-case tests) was cancelled mid-run; reset to not started.
+- The real end-to-end resurrect runs (py2_failing_repo fixture and python-instagram) were cancelled before reporting. Task 17.3 set back to completed (its mocked e2e tests passed in entry 72). The cancelled run left `_tmp_hash.py`, `_tmp_make_ws.py` and `_tmp_prompt.py` in the project root and may have created `workspaces/local__py2_failing_repo`; these are not committed.
+- Committed all spec-2 work so far as a save point (logo.txt and the _tmp_*.py files left out).
+
+**Problems hit:**
+- Not known whether the cancelled real run changed any core code before it stopped. Next session: run the full suite before continuing.
+
+**Next:** Re-run the real end-to-end runs, then 18.1, 18.2, checkpoint 19, docs (20), final checkpoint (21).

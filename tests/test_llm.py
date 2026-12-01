@@ -299,6 +299,22 @@ def test_groq_key_never_in_errors(outcome):
     assert info.value.__cause__ is None
 
 
+def test_groq_last_usage_reports_total_tokens_or_none():
+    with_usage = httpx.Response(
+        200,
+        json={
+            "choices": [{"message": {"role": "assistant", "content": "ok"}}],
+            "usage": {"prompt_tokens": 30, "completion_tokens": 12, "total_tokens": 42},
+        },
+    )
+    provider = _groq(scripted(with_usage, ok_completion()))
+    assert provider.last_usage() is None  # nothing generated yet
+    provider.generate("x")
+    first = provider.last_usage()
+    provider.generate("x")  # this response has no "usage" field
+    assert (first, provider.last_usage()) == (42, None)
+
+
 def test_groq_key_not_in_repr():
     provider = _groq(scripted())
     assert FAKE_KEY not in repr(provider)

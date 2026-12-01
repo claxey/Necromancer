@@ -3,6 +3,7 @@
 from necromancer.core.autopsy.deps import parse_dependencies
 from necromancer.core.autopsy.legacy import scan_repo, scan_source
 from necromancer.core.autopsy.models import (
+    AutopsyEnvelope,
     AutopsyReport,
     Dependency,
     Finding,
@@ -15,6 +16,7 @@ from necromancer.core.autopsy.risk import score_risk
 from necromancer.core.autopsy.summary import summarize
 
 __all__ = [
+    "AutopsyEnvelope",
     "AutopsyReport",
     "AutopsyResult",
     "Dependency",

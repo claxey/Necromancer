@@ -41,6 +41,31 @@ def test_setup_py_fixture_uses_regex_fallback():
     assert as_dict(parse_setup_py(text)) == {"Django": ">=1.4", "nose": None, "PIL": None}
 
 
+PY2_SETUP_WITH_EXTRAS = (
+    "from setuptools import setup\n"
+    'print "building"\n'
+    "setup(\n"
+    "    name='old',\n"
+    "    install_requires=[\n"
+    "        'requests[security]==2.9.1',  # pinned [for now]\n"
+    "        \"six==1.10.0\",\n"
+    "    ],\n"
+    ")\n"
+)
+
+
+def test_setup_py_regex_fallback_reads_past_extras_brackets():
+    # A `]` inside an extras spec or a comment must not end the install_requires list.
+    assert as_dict(parse_setup_py(PY2_SETUP_WITH_EXTRAS)) == {
+        "requests": "==2.9.1",
+        "six": "==1.10.0",
+    }
+
+
+def test_setup_py_regex_fallback_unclosed_list_finds_nothing():
+    assert parse_setup_py("print 'x'\nsetup(install_requires=['six==1.0',\n") == []
+
+
 def test_setup_py_via_ast_when_parseable():
     text = (
         "from setuptools import setup\n"

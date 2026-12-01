@@ -3,7 +3,7 @@
 import httpx
 import pytest
 
-from necromancer.core.autopsy import run_autopsy
+from necromancer.core.autopsy import AutopsyEnvelope, run_autopsy
 from necromancer.core.config import Settings
 from necromancer.core.errors import WorkspaceNotIndexedError
 from necromancer.core.llm import FakeEmbedder, FakeProvider, GroqProvider, RetryPolicy
@@ -37,6 +37,9 @@ def test_full_report_on_fixture(ws):
     report = result.report
 
     assert result.output_path == ws.report_path
+    envelope = AutopsyEnvelope.model_validate_json(ws.autopsy_json_path.read_text("utf-8"))
+    assert (result.json_path, envelope.schema_version, envelope.report) == (
+        ws.autopsy_json_path, 1, report)
     assert result.warnings == []
     assert report.project == "ghost/graveyard"
     assert report.source == "https://github.com/ghost/graveyard"

@@ -35,3 +35,19 @@ class LLMUnavailableError(NecromancerError):
 
 class EmbeddingUnavailableError(NecromancerError):
     """The local embedding model can't be loaded (for example, the first download failed)."""
+
+
+class ResurrectExistsError(NecromancerError):
+    """resurrected/ already exists and --force was not given. The message names --force."""
+
+
+class SandboxCreationError(NecromancerError):
+    """The sandbox virtual environment could not be created."""
+
+
+class StagingWriteError(NecromancerError):
+    """The staging copy could not be written (disk full, permission error)."""
+
+
+class ResurrectInternalError(NecromancerError):
+    """An internal invariant was violated, e.g. repo/ changed during a run."""

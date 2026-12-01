@@ -10,7 +10,6 @@ from necromancer.core.index import (
     is_indexed,
     iter_source_files,
     query_index,
-    store,
 )
 from necromancer.core.llm import FakeEmbedder
 from necromancer.core.workspace import Workspace, WorkspaceMeta
@@ -125,7 +124,8 @@ def test_chroma_telemetry_is_disabled(tmp_path, fake_embedder, monkeypatch):
         seen.append(kwargs["settings"].anonymized_telemetry)
         return real_client(*args, **kwargs)
 
-    monkeypatch.setattr(store.chromadb, "PersistentClient", spy)
+    # store.py imports chromadb inside `_client`, so patch the module itself.
+    monkeypatch.setattr(chromadb, "PersistentClient", spy)
     ws = make_workspace(tmp_path)
     build_index(ws, fake_embedder)
     query_index(ws, fake_embedder, "render")

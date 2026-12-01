@@ -1,0 +1,1267 @@
+{
+  "pbtResults": {
+    "3.2 Write the property-based test for **Property 7: Manifest version bumps touch only the version token**, with `max_examples=100` and the tag comment. Assert that the name, operator, and trailing comment stay byte-for-byte identical.": {
+      "status": "passed",
+      "lastRunTimestamp": 1796128447083
+    },
+    "6.2 Write the property-based test for **Property 6: The integrity checker flags any loss, never a gain**, with `max_examples=100` and the tag comment. Removing a test name, class, or assertion, or adding a skip marker, yields a violation. Only adding tests, names, or assertions yields none.": {
+      "status": "passed",
+      "lastRunTimestamp": 1796129902498
+    },
+    "7.5 Write the property-based test for **Property 4: Edit validation never writes outside the staging copy**, with `max_examples=100` and the tag comment. Generate relative-path-shaped strings including `..` segments, absolute paths, and a planted symlink pointing outside.": {
+      "status": "passed",
+      "lastRunTimestamp": 1796148014761
+    },
+    "2.10 Write the property-based test for **Property 1: Rule-based fixes are idempotent**. Use `hypothesis` with `max_examples=100`, parameterized over every function in `RULE_FIXES`, and add the tag comment `# Feature: resurrect, Property 1: Rule-based fixes are idempotent`.": {
+      "status": "passed",
+      "lastRunTimestamp": 1796148281371
+    },
+    "2.11 Write the property-based test for **Property 2: Rule-based fixes do not touch strings or comments**, with `max_examples=100` and the tag comment. Generate text with each rule's pattern only inside a string literal or a comment.": {
+      "status": "passed",
+      "lastRunTimestamp": 1796148736262
+    },
+    "2.12 Write the property-based test for **Property 3: Fixed Python 2 constructs parse as Python 3**, with `max_examples=100` and the tag comment. Generate valid Python 3 context around exactly one detectable construct per rule, and assert `ast.parse` accepts the fixed text.": {
+      "status": "passed",
+      "lastRunTimestamp": 1796150798147
+    },
+    "9.3 Write the property-based test for **Property 5: The sandbox environment never contains a planted secret**, with `max_examples=100` and the tag comment. Plant arbitrary extra names, `NECROMANCER_*` names, `GROQ_API_KEY`, and `GEMINI_API_KEY`, and assert neither the names nor the values appear in `build_env` output.": {
+      "status": "passed",
+      "lastRunTimestamp": 1796151514101
+    }
+  },
+  "executionHistory": {
+    "1.1 Add `AutopsyEnvelope` (`schema_version: int`, `report: AutopsyReport`) to `necromancer/core/autopsy/models.py` and export it from `necromancer/core/autopsy/__init__.py`. Test the JSON round trip of an envelope built from the `dead_repo` autopsy.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124581318
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124596211
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796125123360
+      }
+    ],
+    "1.2 Add the `Workspace.autopsy_json_path` property. Make `run_autopsy` write `autopsy.json` next to `AUTOPSY.md`, and add `json_path` to `AutopsyResult`. Add one assertion to `test_autopsy.py` that `autopsy.json` parses back to an equal report. Existing spec-1 tests must still pass unchanged.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124581381
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796125281572
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796125400153
+      }
+    ],
+    "1.3 In `legacy.py`, extract the inline iteritems-exclusion regex fragment into the module constant `_IGNORED_ITERITEMS_PREFIXES`. Keep the regex text unchanged. `test_legacy.py` must pass without edits.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124581457
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124596447
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796125124262
+      }
+    ],
+    "1.4 Add `GroqProvider.last_usage()`, which returns `usage.total_tokens` from the last response or `None`. Do not change the `LLMProvider.generate` signature. Add one assertion to `test_llm.py` using `httpx.MockTransport`, covering a response with usage and one without.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124581506
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124598419
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796125125769
+      }
+    ],
+    "1.5 Add the six settings to `Settings` in `core/config.py` with the defaults and bounds from the design (`resurrect_max_attempts`, `resurrect_max_llm_calls`, `resurrect_max_context_tokens`, `sandbox_test_timeout`, `sandbox_install_timeout`, `sandbox_max_output_bytes`). Write `test_resurrect_config.py`: env var names, defaults, `.env` loading, and invalid values rejected with a message that names the variable.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124581553
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124600395
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796125127270
+      }
+    ],
+    "1.6 Add `ResurrectExistsError`, `SandboxCreationError`, `StagingWriteError`, and `ResurrectInternalError` to `core/errors.py`, each a `NecromancerError` subclass. Extend the error tests.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124581598
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124600980
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796125128392
+      }
+    ],
+    "1.7 Add `hypothesis>=6.100` to the `dev` extra in `pyproject.toml` and reinstall with `pip install -e \".[dev]\"`. Confirm `import hypothesis` works and that `necromancer --help` still runs. Do not touch `[project].dependencies`.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124581643
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796125145259
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796125260877
+      }
+    ],
+    "2.1 Create `necromancer/core/resurrect/` (with `__init__.py` and an empty `sandbox/` subpackage). Confirm `tests/test_architecture.py` passes unchanged and now covers the new package.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124581690
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796125282110
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796125399144
+      }
+    ],
+    "2.2 Create `resurrect/rules.py` with the `RULE_FIXES` mapping, the `apply_rule_fixes(text) -> (text, rule_ids)` shell, and a helper that uses `legacy.clean_lines` to find real-code matches and edit the original line. Implement `fix_print` for `print x`, multi-value print, `print >>f, x`, and the trailing-comma form. Create `test_resurrect_rules.py` with positive cases, negative cases inside strings and comments, and idempotence cases.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124581737
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796125406735
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796126281673
+      }
+    ],
+    "2.3 Implement `fix_except_comma` (`except X, e:` becomes `except X as e:`), with unit tests.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124581783
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796126591084
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796128093423
+      }
+    ],
+    "2.4 Implement the word-boundary fixes `fix_raw_input`, `fix_xrange`, `fix_unicode`, and `fix_basestring`, with unit tests for each, including names that merely contain the word.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124581853
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796128495159
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796129687866
+      }
+    ],
+    "2.5 Implement `fix_iteritems` for `.iteritems()`, `.iterkeys()`, and `.itervalues()`, reusing `_IGNORED_ITERITEMS_PREFIXES` from `legacy.py`. Add unit tests, including the `six` exclusion.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124581893
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796129715883
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796129926094
+      }
+    ],
+    "2.6 Implement `fix_has_key` (`d.has_key(k)` becomes `k in d`). Leave a match with nested parentheses unchanged. Add unit tests for both cases.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124581949
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796129942653
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796130268925
+      }
+    ],
+    "2.7 Implement `fix_removed_module` with the per-module template table (`urllib2`, `ConfigParser`, `cPickle`, `Queue`, `StringIO`, `cStringIO`). Keep `as` aliases. Leave `asyncore` unchanged and out of `RULE_FIXES`. Add unit tests, including `import urllib2 as u2` and `from urllib2 import urlopen`.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124581994
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796131759713
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796141325055
+      }
+    ],
+    "2.8 Implement `fix_octal` (`0755` becomes `0o755`; `0`, `0.5`, `0x1`, and identifiers stay untouched) and `fix_ur_literal` (`ur\"...\"` becomes `r\"...\"`), with unit tests.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124582035
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796141332509
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796144763673
+      }
+    ],
+    "2.9 Finish `apply_rule_fixes`: a fixed application order, the rule ids that changed, and a per-rule lines-changed count for the change record. Test the combined behavior on a multi-construct sample and on a second application returning the text unchanged.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124582081
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796144782243
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796148050739
+      }
+    ],
+    "2.10 Write the property-based test for **Property 1: Rule-based fixes are idempotent**. Use `hypothesis` with `max_examples=100`, parameterized over every function in `RULE_FIXES`, and add the tag comment `# Feature: resurrect, Property 1: Rule-based fixes are idempotent`.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124582129
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796148058754
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796148322734
+      }
+    ],
+    "2.11 Write the property-based test for **Property 2: Rule-based fixes do not touch strings or comments**, with `max_examples=100` and the tag comment. Generate text with each rule's pattern only inside a string literal or a comment.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124582171
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796148330437
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796148763537
+      }
+    ],
+    "2.12 Write the property-based test for **Property 3: Fixed Python 2 constructs parse as Python 3**, with `max_examples=100` and the tag comment. Generate valid Python 3 context around exactly one detectable construct per rule, and assert `ast.parse` accepts the fixed text.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124582215
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796148769213
+      },
+      {
+        "executionId": "e8304a0f-276e-451f-a6a9-704b333b034b",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796150403096
+      },
+      {
+        "executionId": "cd29f9db-3640-4051-85de-6603d06f9d00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796150659429
+      },
+      {
+        "executionId": "cd29f9db-3640-4051-85de-6603d06f9d00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796150816820
+      }
+    ],
+    "3.1 Create `resurrect/manifests.py` with `bump_requirements_txt`, `bump_pyproject_dependency`, and `bump_setup_py_install_requires`. They are text-level edits, match names with `packaging.utils.canonicalize_name`, change only the version token after `==`, and return the text unchanged for an unpinned dependency. Never execute `setup.py`. Write `test_resurrect_manifests.py` with a case per manifest kind, an unpinned case, and a case-insensitive name case.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124582260
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796125408639
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796126282850
+      }
+    ],
+    "3.2 Write the property-based test for **Property 7: Manifest version bumps touch only the version token**, with `max_examples=100` and the tag comment. Assert that the name, operator, and trailing comment stay byte-for-byte identical.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124582302
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796126592535
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796128466412
+      }
+    ],
+    "3.3 Add the compatible-release selection: use `Dependency.latest` filtered by the registry's `requires_python` against the running interpreter, with an injectable `fetch_json` and a per-run cache. A failed lookup leaves the dependency unchanged and marks it `needs-review`. `dead` and `unknown` dependencies are never bumped. Test with `FakeRegistry`, including the lookup-failure path.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124582345
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796128496661
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796129691558
+      }
+    ],
+    "4.1 Create `resurrect/plan.py` with `FixItem`, `FixPlan`, and `build_fix_plan`. Cover the `rule_id` to tier table, the five tiers in the documented order, sorting by path and then line inside a tier, `rule-fixable` versus `needs-review` taken from `RULE_FIXES`, `dead` dependencies always `needs-review`, `outdated` dependencies `rule-fixable` only when a bump exists, and the empty plan. Write `test_resurrect_plan.py`. The function must not modify the report it reads.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124582389
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796148060431
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796148324524
+      }
+    ],
+    "5.1 Create `resurrect/discovery.py` with `is_test_file`, `has_usable_tests` (a lexical scan that works on files that do not parse), and `choose_runner` (always `\"pytest\"`). Write `test_resurrect_discovery.py` covering Python 2 syntax test files, `tests/` subfolders, `conftest.py`, and `*_test.py`.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124582434
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796125410184
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796126283765
+      }
+    ],
+    "5.2 Create `resurrect/copytree.py` with `copy_working_tree(src, dst, on_skip)`. Skip the folders `.git`, `node_modules`, `venv`, `.venv`, `__pycache__`, `dist`, and `build`, skip symbolic links, and skip and report every file whose name starts with `.env`. Write `test_resurrect_copytree.py` for each exclusion.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124582486
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796126594127
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796128094923
+      }
+    ],
+    "5.3 Add `hash_tree(root)` (relative posix path to sha256, skipping nothing) and the swap helper that replaces `resurrected/` with the staging copy using `os.replace`. Cover these cases: a `resurrected/` that already exists without `--force` raises `ResurrectExistsError` before any write; `--force` replaces it; a failure leaves the previous `resurrected/` intact and removes the staging copy; a hash mismatch raises `ResurrectInternalError`.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124582529
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796128498668
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796129689523
+      }
+    ],
+    "6.1 Create `resurrect/integrity.py` with `snapshot_test_file` and `check_integrity`, both using lexical scans. Report violations for a missing or renamed file, a removed test name or class, a reduced assertion count, and each skip or expected-failure marker from Requirement 11.4 (one test per marker string). Report none for a rule-based-only diff, such as `except X, e:` becoming `except X as e:`. Report a change that deselects tests through pytest configuration. Write `test_resurrect_integrity.py` with a case for each weakening kind.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124582570
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796128500226
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796129692793
+      }
+    ],
+    "6.2 Write the property-based test for **Property 6: The integrity checker flags any loss, never a gain**, with `max_examples=100` and the tag comment. Removing a test name, class, or assertion, or adding a skip marker, yields a violation. Only adding tests, names, or assertions yields none.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124582613
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796129717390
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796129922864
+      }
+    ],
+    "7.1 Create `resurrect/llm_edit.py` with the `Edit`, `RejectedEdit`, and `EditResponse` models and `parse_response`. It returns `None` for invalid JSON or the wrong shape. Define the `UsageReportingProvider` runtime-checkable Protocol and a helper that reads `last_usage()` when present and returns `None` otherwise. Write `test_resurrect_llm_edit.py` for malformed and well-formed responses and for the usage helper with `GroqProvider` and `FakeProvider`.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124582657
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796129718904
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796129925604
+      }
+    ],
+    "7.2 Implement `validate_edit`, enforcing in order: containment (no absolute path, no `..`, no symlink escape), file exists and is text, not a test file and not `.env*`, `old` non-empty and exactly once, at most 40 lines and under half the file, and `new != old`. Add one test per rejection reason, including an edit to the generated smoke test and a symlink planted inside the staging copy.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124582708
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796129950327
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796130270384
+      }
+    ],
+    "7.3 Implement edit application by exact `text.replace(old, new, 1)`. After applying, re-parse each changed `.py` file with `ast.parse` and revert only the files that parsed before and fail now. Return applied changes, rejected edits, and reverted files. Accept edits to `requirements*.txt`, `pyproject.toml`, and `setup.py` under the same validation. Test the partial revert, and that edits to other files in the same response are kept.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124582758
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796131759876
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796141326632
+      }
+    ],
+    "7.4 Implement prompt building. Use the untrusted-content tags and the tag-escaping convention from `summary.py`. Build file excerpts from the files that pytest or unittest tracebacks name (about 40 lines around each reported line). Include the unresolved fix items and a `<previous-rejections>` block on a retry. Estimate tokens with the `summary.py` rule, and truncate the test output first, then the file excerpts, recording `truncated`. Never include environment variables, API keys, or `.env` content. Test the tag escaping, both truncation stages, and that a planted key never appears in the prompt.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124582838
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796141334274
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796144761791
+      }
+    ],
+    "7.5 Write the property-based test for **Property 4: Edit validation never writes outside the staging copy**, with `max_examples=100` and the tag comment. Generate relative-path-shaped strings including `..` segments, absolute paths, and a planted symlink pointing outside.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124582886
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796144783499
+      },
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796148051720
+      }
+    ],
+    "8. Checkpoint - pure pieces complete": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124582946
+      },
+      {
+        "executionId": "cd29f9db-3640-4051-85de-6603d06f9d00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796150826861
+      },
+      {
+        "executionId": "cd29f9db-3640-4051-85de-6603d06f9d00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796151106666
+      }
+    ],
+    "9.1 Register a `subprocess` pytest marker in `pyproject.toml`. Add a helper in `tests/conftest.py` that skips (with a clear reason, not a failure) when a temporary virtual environment or child process cannot be created. Confirm the `no_network` autouse fixture stays on.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124582999
+      },
+      {
+        "executionId": "cd29f9db-3640-4051-85de-6603d06f9d00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796151119342
+      },
+      {
+        "executionId": "cd29f9db-3640-4051-85de-6603d06f9d00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796151248937
+      }
+    ],
+    "9.2 Create `resurrect/sandbox/env.py` with `build_env(venv_scripts_dir, tmp_home, test_step)`. Build the mapping from the explicit allowlist only (never from `os.environ`), with a fixed `PATH` tail, fixed `LANG` and `LC_ALL`, the temporary home variables, and the Python and pip variables. Add the proxy settings and `PIP_NO_INDEX=1` only when `test_step=True`, and never forward parent proxy, `PIP_*`, or credential variables to the install step. Write `test_resurrect_sandbox_env.py` for the Windows and POSIX branches (using a platform seam) and for the two step variants.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124583049
+      },
+      {
+        "executionId": "cd29f9db-3640-4051-85de-6603d06f9d00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796151255123
+      },
+      {
+        "executionId": "cd29f9db-3640-4051-85de-6603d06f9d00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796151425278
+      }
+    ],
+    "9.3 Write the property-based test for **Property 5: The sandbox environment never contains a planted secret**, with `max_examples=100` and the tag comment. Plant arbitrary extra names, `NECROMANCER_*` names, `GROQ_API_KEY`, and `GEMINI_API_KEY`, and assert neither the names nor the values appear in `build_env` output.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124583094
+      },
+      {
+        "executionId": "cd29f9db-3640-4051-85de-6603d06f9d00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796151432773
+      },
+      {
+        "executionId": "cd29f9db-3640-4051-85de-6603d06f9d00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796152629258
+      }
+    ],
+    "9.4 Create `resurrect/sandbox/proc.py` with `SandboxResult` and `run_sandboxed(argv, env, cwd, timeout, max_output_bytes)`. It starts the child with `Popen`, combines stdout and stderr, reads the pipe on a daemon thread, stops the child at the byte cap or the timeout, ends the whole process tree (`taskkill /T /F` on Windows, `os.killpg` with `start_new_session=True` elsewhere), and reaps the child. Every sandbox child process goes through this one function.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124583141
+      },
+      {
+        "executionId": "cd29f9db-3640-4051-85de-6603d06f9d00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796151434139
+      },
+      {
+        "executionId": "cd29f9db-3640-4051-85de-6603d06f9d00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796152630453
+      }
+    ],
+    "9.5 Create `resurrect/sandbox/venv.py` with `create_venv` and `venv_python`. Return `Scripts\\python.exe` on Windows and `bin/python` elsewhere, create the environment outside `repo/` and the workspace, remove it on error or interrupt, and raise `SandboxCreationError` on failure. Test the path resolution for both OS branches without a real venv. Add a `subprocess`-marked test that creates a real venv with `--without-pip`.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124583188
+      },
+      {
+        "executionId": "cd29f9db-3640-4051-85de-6603d06f9d00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796152646504
+      },
+      {
+        "executionId": "cd29f9db-3640-4051-85de-6603d06f9d00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796152974009
+      }
+    ],
+    "9.6 Create `resurrect/sandbox/classify.py` with `is_environmental_failure` and the documented pattern set (connection errors, name-resolution failures, `URLError`, proxy errors, `KeyError` or `os.environ[...]` for an unset key or token variable). Test each pattern and a negative case with an ordinary assertion failure.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124583240
+      },
+      {
+        "executionId": "cd29f9db-3640-4051-85de-6603d06f9d00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796152647840
+      },
+      {
+        "executionId": "cd29f9db-3640-4051-85de-6603d06f9d00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796152974898
+      }
+    ],
+    "9.7 Add the real-subprocess canary test to `test_resurrect_sandbox_env.py`, marked `subprocess`. Set canary values for `GROQ_API_KEY`, `GEMINI_API_KEY`, `NECROMANCER_GROQ_MODEL`, and an extra variable in the parent environment, and place a `.env` file with a canary value in the parent working directory. Run a three-line stdlib script through `run_sandboxed` (not a mock) that dumps its environment to a file. Assert that no canary name or value appears in the child's environment or captured output. The test must run offline and must not be skipped except for the venv or process-spawn skip condition.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124583299
+      },
+      {
+        "executionId": "cd29f9db-3640-4051-85de-6603d06f9d00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796152981467
+      },
+      {
+        "executionId": "cd29f9db-3640-4051-85de-6603d06f9d00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796153131729
+      }
+    ],
+    "9.8 Write `test_resurrect_sandbox_proc.py`, marked `subprocess`, with real child processes: normal exit passes through the return code; a timeout ends a process that has spawned its own child (both die); a script that prints without end is stopped at the byte cap with `output_limit_hit` set and the captured output kept.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124583370
+      },
+      {
+        "executionId": "cd29f9db-3640-4051-85de-6603d06f9d00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796152982514
+      },
+      {
+        "executionId": "cd29f9db-3640-4051-85de-6603d06f9d00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796153132711
+      }
+    ],
+    "10.1 Create `resurrect/runner.py` with `run_install` (create the venv, install `pytest` and the declared dependencies in one process, with its own timeout) and `run_tests` (a separate pytest process with the test-step environment). Parse the final pytest summary line into passed, failed, and errored counts without a new plugin. Map outcomes to `passed`, `failed`, `timeout`, `output-limit`, or `install-failed`. Run the test step with the staging copy as the working directory and the install step with the temporary folder. Record the interpreter version and the venv and install results. Make both functions injectable so loop tests can replace them.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124583415
+      },
+      {
+        "executionId": "cd29f9db-3640-4051-85de-6603d06f9d00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796153146538
+      },
+      {
+        "executionId": "94603697-0b6d-4afc-961e-7fb58c2d5064",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796153726539
+      },
+      {
+        "executionId": "94603697-0b6d-4afc-961e-7fb58c2d5064",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796154887106
+      }
+    ],
+    "10.2 Write `test_resurrect_runner.py` using fake `run_sandboxed` results: summary-line parsing for passed, failed, errored, and no-summary output; timeout and output-limit mapping; the install-failed path skipping the test step; and the two environments differing only as Requirement 8.7 says. Keep one `subprocess`-marked test that skips cleanly when a venv cannot be created.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124583463
+      },
+      {
+        "executionId": "94603697-0b6d-4afc-961e-7fb58c2d5064",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796154899983
+      },
+      {
+        "executionId": "94603697-0b6d-4afc-961e-7fb58c2d5064",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796155239798
+      }
+    ],
+    "11.1 Create `resurrect/smoke.py` with `generate_smoke_test(repo_dir)`. Find top-level modules and packages and entry points (`__main__.py`, console scripts in `pyproject.toml` or `setup.py`, and `if __name__ == \"__main__\"` scripts) by lexical scan only. Return the file text with one import check per module and an entry-point `--help` check with a 30 second timeout and closed standard input. Write `test_resurrect_smoke.py` covering each of the three entry-point forms and a project with none. Assert that generation never imports or runs project code, using an import side effect that would be detectable. Assert that the generated file passes `is_test_file`.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124583512
+      },
+      {
+        "executionId": "94603697-0b6d-4afc-961e-7fb58c2d5064",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796154901717
+      },
+      {
+        "executionId": "94603697-0b6d-4afc-961e-7fb58c2d5064",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796155241560
+      }
+    ],
+    "12. Checkpoint - sandbox, runner, and smoke test complete": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124583561
+      },
+      {
+        "executionId": "94603697-0b6d-4afc-961e-7fb58c2d5064",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796155251520
+      },
+      {
+        "executionId": "94603697-0b6d-4afc-961e-7fb58c2d5064",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796155819852
+      }
+    ],
+    "13.1 Create `resurrect/loop.py` with the attempt models (`AppliedChange`, `AttemptRecord`) and the baseline step. Run the baseline in a scratch copy that is always deleted, and when the original tree has no usable tests, copy the generated smoke test in first. Write `test_resurrect_loop.py` using an injected fake runner, `FakeProvider`, and synthetic trees.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124583625
+      },
+      {
+        "executionId": "94603697-0b6d-4afc-961e-7fb58c2d5064",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796155834903
+      },
+      {
+        "executionId": "94603697-0b6d-4afc-961e-7fb58c2d5064",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796156226659
+      }
+    ],
+    "13.2 Implement attempt 1: apply `apply_rule_fixes` and the manifest bumps to the staging copy (test files included), add the smoke test when it applies, run the install step, then the test step, and record the rule ids, files, and line counts. Attempt 1 always runs, including when the plan is empty and the baseline passed. Test pass-on-attempt-1.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124583682
+      },
+      {
+        "executionId": "94603697-0b6d-4afc-961e-7fb58c2d5064",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796156245238
+      },
+      {
+        "executionId": "94603697-0b6d-4afc-961e-7fb58c2d5064",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796158636013
+      }
+    ],
+    "13.3 Implement later attempts: build the prompt, call the provider, validate and apply the edits, re-run the install step only when a manifest changed, run the test step, then run the integrity check. On a violation, revert every file the attempt touched, record the violation, skip the test step, and count the attempt as failed. Count one LLM call per `generate`, whatever the retries. Record rejected edits and feed them into the next prompt. Record an attempt even when it ends with an error, and never discard earlier records. Test pass-on-attempt-2 after one scripted LLM edit and an integrity revert.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124583745
+      },
+      {
+        "executionId": "94603697-0b6d-4afc-961e-7fb58c2d5064",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796158647962
+      },
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796163428793
+      },
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796163671518
+      }
+    ],
+    "13.4 Implement the stop conditions in the documented order: tests passed; `max_attempts` reached; LLM disabled, unavailable, or capped (checked before calling, covering `--no-llm`, a cap of 0, and `UnavailableProvider`, with the warning and skipped-work list); the last two LLM attempts applied no edit; and only environmental failures remain (never sent to the LLM as defects). Emit progress messages for the baseline, each attempt, the install and test steps, and the re-autopsy. Test the attempt cap (including a limit of 1), the LLM call cap, the provider unavailable mid-run, `--no-llm`, the two-empty-attempts stop, and the environmental-only stop.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124583788
+      },
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796163692522
+      },
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796164002577
+      }
+    ],
+    "14.1 Create `resurrect/report_model.py` with `ResurrectionReport`, `RiskDelta`, `TestResultSummary`, and the stop-reason and result literals from the design. Include the working copy path, the skipped `.env*` files, and the `healthy_short_form` flag. Test model validation and the JSON round trip.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124583836
+      },
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796164014425
+      },
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796164169900
+      }
+    ],
+    "14.2 Create `resurrect/render.py` with `render_resurrection_md`. Render the sections Result, Risk Before and After, Fix Plan, Changes (rule-based and LLM changes labeled separately, with totals), Test Results (baseline and final side by side), Attempts, Test File Changes (separate section, with the smoke test shown as \"added\" and labeled \"smoke test only\"), Not Fixed, Skipped, and Security Notice (best-effort wording, the limits from Requirement 8.9, and the working directory). Render the shortened form for a healthy project. Never print an API key, an environment value, or `.env` content. Write `test_resurrect_report.py`, including a test that a report built with a fake key in `Settings` never contains the key, and tests for the worse-rating wording and the sandbox wording.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124583884
+      },
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796164180277
+      },
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796164525279
+      }
+    ],
+    "14.3 Implement the after-autopsy in the orchestration helpers: run `scan_repo`, `parse_dependencies`, `check_dependencies`, and `score_risk` on the staging copy with no LLM, no index, and no write to `AUTOPSY.md`. Compute the finding-count delta and the dependency status deltas with the same scoring function. A failed registry lookup marks the dependency `unknown` and adds the \"after rating may be affected\" note. Test with `FakeRegistry`.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124583932
+      },
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796164539313
+      },
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796164774694
+      }
+    ],
+    "15.1 Implement the autopsy loading in `resurrect/__init__.py`: load `autopsy.json`, and treat it as stale when it is missing, fails to parse, has an unknown `schema_version`, or has a `generated_at` older than the newest file under `repo/`. A stale or missing result triggers `run_autopsy` (which also writes `AUTOPSY.md`). A failure to run the autopsy surfaces the same error `autopsy` gives, with no files changed. Test each staleness case and that a fresh result is reused without calling `run_autopsy` again.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124583984
+      },
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796164781168
+      },
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796165119625
+      }
+    ],
+    "15.2 Implement `resurrect()` and `ResurrectResult` with the flow from the design: workspace validation, the `resurrected/` exists check, plan, hash of `repo/` before, copy, loop, re-autopsy, report, hash check after (in a `finally`), and the swap. Add the cleanup path: on any error remove the staging copy and the temporary venv and leave a previous `resurrected/` intact. On `KeyboardInterrupt`, stop sandbox children, run the same cleanup, and re-raise. Write `test_resurrect_orchestration.py` with injected fakes for the runner, provider, and registry, and assert that the `repo/` hashes match after every run, including a failing one.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124584031
+      },
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796165126577
+      },
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796165802924
+      }
+    ],
+    "15.3 Implement the healthy short circuit: when the plan is empty and the baseline passes, make no LLM request, do not create or replace `resurrected/`, write the shortened report, and return with `working_copy=None`. When the plan is empty and the baseline fails, continue to the LLM stage on a staging copy. When the plan is not empty and the baseline passes, still apply the fixes and run attempt 1. Test all three.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124584085
+      },
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796165817408
+      },
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796165985567
+      }
+    ],
+    "16.1 Add the `resurrect` command to `cli/main.py` as a thin wrapper: the `--max-attempts`, `--max-llm-calls`, `--no-llm`, and `--force` options; flag range checks before anything else; the start-up notice about executing third-party code in a best-effort sandbox, naming the README section; a provider built as in `autopsy` (skipped for `--no-llm`); `NecromancerError` mapped to exit 1 through `_fail()`; flags that override settings; and the closing summary (before and after risk, before and after test result, attempts used, LLM calls used, working copy path, report path, a warning when tests still fail, the LLM was skipped, or the rating got worse, and \"already healthy\" for the short circuit). Exit 0 whenever the report was written.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124584141
+      },
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796165995932
+      },
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796166338082
+      }
+    ],
+    "16.2 Write `test_resurrect_cli.py` with `CliRunner` and a monkeypatched core function: a success summary; a missing workspace and a workspace without `repo/` (message suggests `necromancer exhume`); an existing `resurrected/` without `--force`; invalid `--max-attempts` and `--max-llm-calls`; an invalid setting value naming its variable; the notice printed; and no traceback in the output for expected errors.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124584194
+      },
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796166344617
+      },
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796166596024
+      }
+    ],
+    "17.1 Create `tests/fixtures/py2_rules_only_repo/`: a small Python 2 project with a `print` statement, an `except X, e:` clause, `raw_input`, and `.iteritems()`, plus a Python 2 test file whose tests fail on Python 3 only for reasons the rule-based fixes cover, and a `requirements.txt` with one outdated pinned dependency (add its entry to the `FakeRegistry` data as a read-only addition). Add a loader helper in `tests/helpers.py` that copies it into `tmp_path`. Do not edit `dead_repo/`.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124584248
+      },
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796166602902
+      },
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796166859836
+      }
+    ],
+    "17.2 Create `tests/fixtures/py2_failing_repo/`: the same kind of project, plus one failing test that no rule covers and that one scripted LLM edit fixes. Add a `.env` file and a symbolic link (where the platform allows it) to exercise the copy exclusions. Add the loader helper and a scripted `FakeProvider` reply holding the one-line fix.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124584303
+      },
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796166605311
+      },
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796167248568
+      }
+    ],
+    "17.3 Write the end-to-end tests with `CliRunner`, a fake `pip install`, a fake test runner that runs the fixture's tests in-process, `FakeRegistry`, and `FakeProvider`. Cover: the rules-only fixture passing at attempt 1 with no LLM call; the failing fixture passing at attempt 2 after one scripted edit; `RESURRECTION.md` written with every section; `.env*` and the symlink absent from `resurrected/` and listed in the report; the `repo/` hash unchanged; and `--no-llm` on the failing fixture ending with tests failing, exit code 0, and a warning.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124584362
+      },
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796167260853
+      },
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796167514944
+      },
+      {
+        "executionId": "e6d4468e-66d3-419b-9642-bd936a0b8f7a",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796167649090
+      },
+      {
+        "executionId": "155e5d67-6c0d-4a92-8439-0cf0601cae34",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796168912386
+      }
+    ],
+    "18.1 In `test_resurrect_loop.py`, add: an install failure with the LLM available (the pip tail is sent as the failure, the test step is not run, and the result is `install-failed`); an install failure without the LLM (stop, report in Not Fixed); a test `timeout` result that continues to the next attempt; an `output-limit` result with the LLM told only about the limit and the output tail; an LLM edit that breaks parsing (that file reverted, other edits kept); an edit whose `old` is missing or duplicated (rejected, reason fed into the next prompt); an LLM response with invalid JSON; a response with no applicable edit (attempt counted, test step skipped); and the provider failing after the first LLM call (rule fixes kept, warning, skipped work listed).": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124584421
+      },
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796167527857
+      }
+    ],
+    "18.2 In `test_resurrect_orchestration.py` and `test_resurrect_report.py`, add: a staging write failure (exit through `StagingWriteError`, staging removed); a venv creation failure (`SandboxCreationError`, staging removed, previous `resurrected/` intact); a simulated `KeyboardInterrupt` (staging and temporary venv removed, previous `resurrected/` intact, no traceback through the CLI); an environmental-only stop reported as `stopped early` with the reason \"only environmental failures remain\" and listed in Skipped; the shortened healthy report; a drop in test count visible in the Test Results section; and a worse after rating shown in the report and the printed summary.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124584487
+      }
+    ],
+    "19. Checkpoint - feature complete": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124584541
+      }
+    ],
+    "20.1 Add the six settings to `.env.example` as placeholders with their defaults (`NECROMANCER_RESURRECT_MAX_ATTEMPTS=5`, `NECROMANCER_RESURRECT_MAX_LLM_CALLS=6`, `NECROMANCER_RESURRECT_MAX_CONTEXT_TOKENS=3000`, `NECROMANCER_SANDBOX_TEST_TIMEOUT=120`, `NECROMANCER_SANDBOX_INSTALL_TIMEOUT=300`, `NECROMANCER_SANDBOX_MAX_OUTPUT_BYTES=200000`). Keep every provider key a placeholder. Add a test that parses `.env.example` and checks each setting is present.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124584600
+      }
+    ],
+    "20.2 Add the six settings to the configuration table in `README.md`. Document the `resurrect` command: its options, its output files (`resurrected/` and `RESURRECTION.md`), its exit codes, and the demo flow from `exhume` through `autopsy` to `resurrect`.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124584659
+      }
+    ],
+    "20.3 Rewrite the README privacy and security text. Replace the sentence \"Nothing is executed: Necromancer never runs code from a downloaded repository.\" with text stating that `exhume` and `autopsy` execute nothing and that `resurrect` executes third-party code. Describe: the best-effort sandbox that is not a full sandbox; the install step and its network access; the test step and the proxy-based restriction that only code honoring the proxy settings respects; the environment allowlist and the secrets it keeps out; that exhumed code can still read and write files the user account can access, including a `.env` file in another folder; the `.env*` exclusion from the working copy; the recommendation of a container or virtual machine for untrusted repositories; and that with a hosted provider, failing test output and file excerpts are sent to a third party, which `--no-llm` or the Ollama provider avoids. Do not call the sandbox secure, isolated, or safe for untrusted code.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124584758
+      }
+    ],
+    "20.4 Write `test_readme.py` asserting that the README no longer contains \"Nothing is executed\", contains \"best-effort\" and \"not a full sandbox\", names the `resurrect` command and its options, and does not describe the sandbox as secure, isolated, or safe for untrusted code.": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124584816
+      }
+    ],
+    "21. Final checkpoint - ensure all tests pass": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796124584873
+      }
+    ],
+    "1. Spec-1 additive changes, settings, errors, and dev dependency": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796125400222
+      }
+    ],
+    "5. Test discovery and working copy": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796129689588
+      }
+    ],
+    "3. Manifest version bumps": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796129691627
+      }
+    ],
+    "6. Test-integrity checker": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796129922913
+      }
+    ],
+    "7. LLM edit protocol": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796148051780
+      }
+    ],
+    "4. Fix plan": [
+      {
+        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796148324573
+      }
+    ],
+    "2. Package skeleton and rule-based fixes": [
+      {
+        "executionId": "cd29f9db-3640-4051-85de-6603d06f9d00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796150816917
+      }
+    ],
+    "9. Sandbox": [
+      {
+        "executionId": "cd29f9db-3640-4051-85de-6603d06f9d00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796153132766
+      }
+    ],
+    "10. Runner": [
+      {
+        "executionId": "94603697-0b6d-4afc-961e-7fb58c2d5064",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796155239867
+      }
+    ],
+    "11. Smoke test generation": [
+      {
+        "executionId": "94603697-0b6d-4afc-961e-7fb58c2d5064",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796155241614
+      }
+    ],
+    "13. Fix loop": [
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796164002720
+      }
+    ],
+    "14. Resurrection report": [
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796164774769
+      }
+    ],
+    "15. Orchestration": [
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796165985688
+      }
+    ],
+    "16. CLI": [
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796166596127
+      }
+    ],
+    "17. Fixtures and end-to-end tests": [
+      {
+        "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796167515017
+      }
+    ]
+  }
+}

@@ -30,6 +30,13 @@ class Settings(BaseModel):
     llm_max_retries: int = Field(default=5, ge=1)
     llm_max_input_tokens: int = Field(default=4000, ge=500)
     llm_max_batches: int = Field(default=3, ge=1)
+    # resurrect
+    resurrect_max_attempts: int = Field(default=5, ge=1)
+    resurrect_max_llm_calls: int = Field(default=6, ge=0)  # 0 disables LLM calls
+    resurrect_max_context_tokens: int = Field(default=3000, ge=500)
+    sandbox_test_timeout: float = Field(default=120.0, gt=0)
+    sandbox_install_timeout: float = Field(default=300.0, gt=0)
+    sandbox_max_output_bytes: int = Field(default=200_000, ge=1000)
 
     @staticmethod
     def env_name(field: str) -> str:
