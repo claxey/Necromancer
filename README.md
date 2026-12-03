@@ -1,9 +1,9 @@
 # 🪦 Necromancer
 
 Necromancer is a legacy-code resurrection agent, built for the Kiroween hackathon (Resurrection category).
-It exhumes dead or abandoned code, performs an autopsy on it, and (in a later release) brings it back to life.
+It exhumes dead or abandoned code, performs an autopsy on it, and tries to bring it back to life.
 
-This release has two commands:
+There are three commands:
 
 - `necromancer exhume <github-url>` downloads a public GitHub repository into a local workspace and indexes its code
   for retrieval.
@@ -12,6 +12,8 @@ This release has two commands:
   - each dependency's status (alive, outdated, dead, unknown),
   - Python 2 and removed-API usage,
   - an overall risk rating.
+- `necromancer resurrect <workspace>` fixes a copy of the code, runs its tests in a best-effort sandbox, and writes
+  `RESURRECTION.md`. See [Resurrect](#resurrect).
 
 Only the summary is written by an LLM. Dependency status, code findings, and the risk rating come from fixed rules, so
 they give the same answer every time and still work when the LLM is unavailable.
@@ -166,22 +168,27 @@ model is `sentence-transformers/all-MiniLM-L6-v2`, which runs on CPU. It downloa
 
 - **Groq is a hosted service.** With the provider set to `groq`, `autopsy` sends parts of the repository to Groq to
   write the summary: the README, excerpts of the dependency manifests, the top-level file list, and the retrieved code
-  chunks. Don't use Groq on code you aren't allowed to share with a third party.
+  chunks. `resurrect` also sends failing test output and file excerpts to the provider when it asks for an edit (see
+  [Security and sandbox limits](#security-and-sandbox-limits)). Don't use Groq on code you aren't allowed to share with
+  a third party.
 - **Ollama keeps everything on your machine.** Use it for private or sensitive code.
 - **Embeddings are always local.** `exhume` and the rule-based report sections never send code to an LLM provider.
+  `resurrect --no-llm` sends nothing either.
 - **Other network calls:** GitHub (the download), PyPI and npm (dependency status), and Hugging Face (the one-time
-  model download).
+  model download). `resurrect` also downloads the project's dependencies from PyPI.
 - **Untrusted content:** repository text is sent to the LLM inside tags labeled untrusted, with instructions not to
   follow anything written in it. Headings in the LLM's output are escaped, so it can't add or fake report sections.
 - **Your API key** is only sent in the request header to Groq. It is never printed or written to the workspace or the
-  report.
-- **Nothing is executed:** Necromancer never runs code from a downloaded repository. `setup.py` is read as text.
+  report. `resurrect` also keeps it out of the sandbox environment and redacts it from prompts.
+- **`exhume` and `autopsy` execute nothing.** They never run code from a downloaded repository, and `setup.py` is read
+  as text. **`resurrect` executes third-party code:** it installs the project's dependencies and runs its tests.
 
 ## Usage
 
 ```
 necromancer exhume https://github.com/<owner>/<repo> [--dest PATH] [--force] [--no-index]
 necromancer autopsy <workspace> [--output PATH]
+necromancer resurrect <workspace> [--max-attempts N] [--max-llm-calls N] [--no-llm] [--force]
 ```
 
 | Option | What it does |
@@ -190,15 +197,22 @@ necromancer autopsy <workspace> [--output PATH]
 | `exhume --force` | Replace an existing workspace. The old copy is kept until the new download succeeds. |
 | `exhume --no-index` | Download only. `autopsy` needs an index, so you'll have to exhume again later. |
 | `autopsy --output PATH` | Write the report to `PATH` instead of `<workspace>/AUTOPSY.md`. If `PATH` is an existing folder, the report goes inside it. |
+| `resurrect --max-attempts N` | Try at most `N` fix attempts (at least 1). Default `NECROMANCER_RESURRECT_MAX_ATTEMPTS`. |
+| `resurrect --max-llm-calls N` | Make at most `N` LLM requests (0 turns the LLM off). Default `NECROMANCER_RESURRECT_MAX_LLM_CALLS`. |
+| `resurrect --no-llm` | Use only the rule-based fixes. |
+| `resurrect --force` | Replace an existing `resurrected/` folder. The old one is kept until the new run finishes. |
 
 A workspace looks like this:
 
 ```
 workspaces/<owner>__<repo>/
   necromancer.json   # where it came from, when, file and chunk counts
-  repo/              # the downloaded source
+  repo/              # the downloaded source (resurrect never changes it)
   index/             # the local vector index (Chroma)
-  AUTOPSY.md         # the report
+  AUTOPSY.md         # the autopsy report
+  autopsy.json       # the same report as data, written by autopsy and read by resurrect
+  resurrected/       # the fixed copy, written by resurrect
+  RESURRECTION.md    # the resurrection report, written by resurrect
 ```
 
 Every command starts by printing the Necromancer logo (from `logo.txt`) when run in a terminal. It's left out of piped or
@@ -210,6 +224,95 @@ redirected output, it goes to stderr so command output stays clean, and `NECROMA
   to index them, and `autopsy` can write the report without a summary.
 - `1`: an expected error, such as a bad URL, a missing repository, a network failure, an existing workspace without
   `--force`, or a workspace that isn't indexed. The message says how to fix it, and no Python traceback is shown.
+
+`resurrect` follows the same rules: it exits `0` whenever it wrote `RESURRECTION.md`, even if the tests still fail
+(it prints a warning), and `1` for an expected error such as an existing `resurrected/` folder without `--force`.
+
+## Resurrect
+
+`resurrect` runs the project's own code and tests, so read [Security and sandbox limits](#security-and-sandbox-limits)
+first. It prints a notice that links there on every run.
+
+Typical flow: `exhume`, then `autopsy`, then `resurrect`:
+
+```
+necromancer exhume https://github.com/<owner>/<repo>
+necromancer autopsy workspaces\<owner>__<repo>
+necromancer resurrect workspaces\<owner>__<repo>
+```
+
+How it works:
+
+1. It reads the stored `autopsy.json` and makes a fix plan from it. If that file is missing or older than the
+   downloaded files, it runs the autopsy again first.
+2. It copies `repo/` to a working copy. The original is never changed.
+3. It applies the rule-based fixes first: Python 2 syntax and removed APIs, and outdated dependency pins.
+4. It runs the tests in a sandbox (a fresh virtual environment, installs, then `pytest`). If the project has no tests,
+   it generates a small import and start-up check instead.
+5. If the tests still fail, it asks the LLM for small edits, within the call limit, and tries again. Each attempt is
+   capped by `--max-attempts`.
+6. It runs the autopsy rules again on the result and writes `resurrected/` and `RESURRECTION.md`. The report lists each
+   attempt, every change, what was not fixed, and the risk rating before and after.
+
+A project that is already healthy gets a short report and no `resurrected/` folder.
+
+### Real run: the `py2_failing_repo` fixture
+
+This is the small test project in `tests/fixtures/py2_failing_repo`, run with the real sandbox and Groq. The run took
+about 49 seconds and exited with code 0. Only the figures from that run are shown; the command output isn't reproduced
+here.
+
+- The tests could not run at first, because the project pins `PyYAML==3.10`, which doesn't install on Python 3.12.
+- Attempt 1: the rule fixes were applied and PyYAML was bumped to 6.0.4. One test still failed.
+- Attempt 2: after one LLM edit (`/` changed to `//` in `ledger.py`), all 7 tests passed.
+- Risk went from High (score 8) to Low (score 0).
+
+### Resurrect limits
+
+- **Old pinned dependencies can stop the tests from running.** A pin that won't install on Python 3.12 means the tests
+  never run. In a run on `python-instagram`, `bottle==0.12.7` imports the removed `imp` module and `beaker==1.6.4`
+  needs `use_2to3`. The report says the install failed.
+- **A lower risk score doesn't mean the project works.** The score is rule-based and drops once the findings and
+  outdated pins are fixed, even when the tests can't run. That `python-instagram` run ended at Low (score 0) with the
+  tests never run. Read `RESURRECTION.md` for the test result.
+- **The LLM edits are limited.** They are capped by `--max-llm-calls`, and an edit is rejected if its text doesn't match
+  the file or the file stops parsing.
+- **The sandbox is best-effort.** See [Security and sandbox limits](#security-and-sandbox-limits).
+
+## Security and sandbox limits
+
+`exhume` and `autopsy` execute nothing. `resurrect` runs the project's own code, which you didn't write. The sandbox is
+best-effort and is not a full sandbox. It limits accidents, not a hostile project. Treat a resurrected repository like
+any code you downloaded and ran.
+
+What the sandbox does:
+
+- **Fresh environment.** Installs and tests run in a new virtual environment in the system temp folder, outside
+  `repo/` and the workspace. Each command has a time limit and an output cap, and its whole process tree is ended if it
+  runs over.
+- **Environment allowlist.** Child processes get a fixed list of variables (a `PATH`, a temporary home folder, a few
+  Python and pip settings, and on Windows five OS-location variables). The parent environment is not copied. API keys,
+  `NECROMANCER_*` settings, and anything from your `.env` file or your shell are not passed on. A test starts a real
+  child process with planted values and checks that none of them show up in its environment or output.
+- **No `.env*` files in the working copy.** The working copy leaves out every file whose name starts with `.env`, plus
+  symlinks and the `.git`, `node_modules`, and virtual environment folders. The report lists what was left out.
+- **`repo/` is never modified.** Necromancer hashes it before and after the run and fails if anything changed.
+
+What it does not do:
+
+- **The install step has network access.** It runs `pip install` against PyPI, and installing runs the packages' own
+  build code (for example `setup.py`), which can reach any host.
+- **The test step is only asked to stay offline.** Its proxy variables point at an unreachable local port. Only code
+  that honors proxy settings respects that. Raw sockets still work.
+- **Exhumed code can read and write your files.** It runs as your user account, so it can read and write any file that
+  account can reach, including a `.env` file in another folder. The allowlist keeps secrets out of the environment, not
+  out of the file system.
+
+For repositories you don't trust, run Necromancer inside a container or a virtual machine.
+
+With a hosted provider (Groq), `resurrect` sends failing test output and excerpts of the project's files to a third
+party when it asks for an edit. Secret values from your settings and environment are redacted from prompts first, but
+the project's own text is sent as it is. `--no-llm` or the Ollama provider keeps all of it on your machine.
 
 ## How the report is built
 
@@ -307,6 +410,9 @@ That happens with no key, an unreachable provider, rate limits that outlast the 
 | `Model 'llama3.2' is not installed in Ollama` | Run `ollama pull llama3.2`. |
 | `... has not been indexed` | Run `necromancer exhume <url> --force`. |
 | `Workspace ... already exists` | Add `--force` to replace it, or `--dest` to use another folder. |
+| `resurrected/ already exists` (the message names the full path) | Run `resurrect` again with `--force`. The old folder is replaced only if the new run finishes. |
+| "The tests still fail" warning | Read `RESURRECTION.md`. Old pins that don't install on Python 3.12 are a common cause. |
+| `--max-attempts must be at least 1` / `--max-llm-calls must be 0 or more` | Use a value within those bounds. |
 
 In PowerShell, `$env:GROQ_API_KEY = ''` deletes the variable rather than making it empty. Necromancer then falls back
 to the key in `.env`.
@@ -326,6 +432,12 @@ to the key in `.env`.
 | `NECROMANCER_LLM_MAX_RETRIES` | `5` | Attempts on rate-limit and transient errors |
 | `NECROMANCER_LLM_MAX_INPUT_TOKENS` | `4000` | Input budget per LLM request (estimated as characters ÷ 4) |
 | `NECROMANCER_LLM_MAX_BATCHES` | `3` | Maximum code-chunk batches per summary |
+| `NECROMANCER_RESURRECT_MAX_ATTEMPTS` | `5` | Maximum fix attempts per run (at least 1) |
+| `NECROMANCER_RESURRECT_MAX_LLM_CALLS` | `6` | Maximum LLM requests per run. `0` turns the LLM off |
+| `NECROMANCER_RESURRECT_MAX_CONTEXT_TOKENS` | `3000` | Code context sent per LLM edit request (at least 500, estimated as characters ÷ 4) |
+| `NECROMANCER_SANDBOX_TEST_TIMEOUT` | `120` | Seconds allowed for one test run |
+| `NECROMANCER_SANDBOX_INSTALL_TIMEOUT` | `300` | Seconds allowed for one dependency install |
+| `NECROMANCER_SANDBOX_MAX_OUTPUT_BYTES` | `200000` | Most output kept from one command (at least 1000) |
 | `NECROMANCER_NO_BANNER` | `false` | Set to `1` to hide the start-up banner |
 
 ## Development
@@ -344,7 +456,7 @@ results, so a future GUI can reuse core. A test checks that core never imports t
 ```
 necromancer/
   core/
-    sources/   # GitHub download and safe zip extraction (Software Heritage and Wayback later)
+    sources/   # GitHub download and zip extraction with path checks (Software Heritage and Wayback later)
     index/     # file selection, line-based chunking, the Chroma index
     llm/       # Groq and Ollama providers, retry with backoff, local embeddings, fakes
     autopsy/   # dependency parsing, registry status, Python 2 scanner, risk, summary, report

@@ -1072,11 +1072,6 @@
     ],
     "17.3 Write the end-to-end tests with `CliRunner`, a fake `pip install`, a fake test runner that runs the fixture's tests in-process, `FakeRegistry`, and `FakeProvider`. Cover: the rules-only fixture passing at attempt 1 with no LLM call; the failing fixture passing at attempt 2 after one scripted edit; `RESURRECTION.md` written with every section; `.env*` and the symlink absent from `resurrected/` and listed in the report; the `repo/` hash unchanged; and `--no-llm` on the failing fixture ending with tests failing, exit code 0, and a warning.": [
       {
-        "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
-        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
-        "timestamp": 1796124584362
-      },
-      {
         "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
         "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
         "timestamp": 1796167260853
@@ -1095,6 +1090,36 @@
         "executionId": "155e5d67-6c0d-4a92-8439-0cf0601cae34",
         "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
         "timestamp": 1796168912386
+      },
+      {
+        "executionId": "8b58dab8-93ef-465a-8c86-494d88c09603",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796199644021
+      },
+      {
+        "executionId": "8b58dab8-93ef-465a-8c86-494d88c09603",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796200562961
+      },
+      {
+        "executionId": "8b58dab8-93ef-465a-8c86-494d88c09603",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796200593841
+      },
+      {
+        "executionId": "8b58dab8-93ef-465a-8c86-494d88c09603",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796201341165
+      },
+      {
+        "executionId": "8b58dab8-93ef-465a-8c86-494d88c09603",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796201349286
+      },
+      {
+        "executionId": "8b58dab8-93ef-465a-8c86-494d88c09603",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796201606526
       }
     ],
     "18.1 In `test_resurrect_loop.py`, add: an install failure with the LLM available (the pip tail is sent as the failure, the test step is not run, and the result is `install-failed`); an install failure without the LLM (stop, report in Not Fixed); a test `timeout` result that continues to the next attempt; an `output-limit` result with the LLM told only about the limit and the output tail; an LLM edit that breaks parsing (that file reverted, other edits kept); an edit whose `old` is missing or duplicated (rejected, reason fed into the next prompt); an LLM response with invalid JSON; a response with no applicable edit (attempt counted, test step skipped); and the provider failing after the first LLM call (rule fixes kept, warning, skipped work listed).": [
@@ -1107,6 +1132,21 @@
         "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
         "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
         "timestamp": 1796167527857
+      },
+      {
+        "executionId": "bafa9707-0bf2-431e-b68d-faf49f74488b",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796227212704
+      },
+      {
+        "executionId": "bafa9707-0bf2-431e-b68d-faf49f74488b",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796227222514
+      },
+      {
+        "executionId": "bafa9707-0bf2-431e-b68d-faf49f74488b",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796227615305
       }
     ],
     "18.2 In `test_resurrect_orchestration.py` and `test_resurrect_report.py`, add: a staging write failure (exit through `StagingWriteError`, staging removed); a venv creation failure (`SandboxCreationError`, staging removed, previous `resurrected/` intact); a simulated `KeyboardInterrupt` (staging and temporary venv removed, previous `resurrected/` intact, no traceback through the CLI); an environmental-only stop reported as `stopped early` with the reason \"only environmental failures remain\" and listed in Skipped; the shortened healthy report; a drop in test count visible in the Test Results section; and a worse after rating shown in the report and the printed summary.": [
@@ -1114,6 +1154,21 @@
         "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
         "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
         "timestamp": 1796124584487
+      },
+      {
+        "executionId": "bafa9707-0bf2-431e-b68d-faf49f74488b",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796227212816
+      },
+      {
+        "executionId": "bafa9707-0bf2-431e-b68d-faf49f74488b",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796227626889
+      },
+      {
+        "executionId": "bafa9707-0bf2-431e-b68d-faf49f74488b",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796227858895
       }
     ],
     "19. Checkpoint - feature complete": [
@@ -1121,6 +1176,26 @@
         "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
         "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
         "timestamp": 1796124584541
+      },
+      {
+        "executionId": "bafa9707-0bf2-431e-b68d-faf49f74488b",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796227212882
+      },
+      {
+        "executionId": "bafa9707-0bf2-431e-b68d-faf49f74488b",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796227871611
+      },
+      {
+        "executionId": "9780a828-5593-46dd-b9da-82e7df2a9a21",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796228359027
+      },
+      {
+        "executionId": "e7fa46db-60e0-468a-a170-58516d5f86dc",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796293589341
       }
     ],
     "20.1 Add the six settings to `.env.example` as placeholders with their defaults (`NECROMANCER_RESURRECT_MAX_ATTEMPTS=5`, `NECROMANCER_RESURRECT_MAX_LLM_CALLS=6`, `NECROMANCER_RESURRECT_MAX_CONTEXT_TOKENS=3000`, `NECROMANCER_SANDBOX_TEST_TIMEOUT=120`, `NECROMANCER_SANDBOX_INSTALL_TIMEOUT=300`, `NECROMANCER_SANDBOX_MAX_OUTPUT_BYTES=200000`). Keep every provider key a placeholder. Add a test that parses `.env.example` and checks each setting is present.": [
@@ -1128,6 +1203,21 @@
         "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
         "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
         "timestamp": 1796124584600
+      },
+      {
+        "executionId": "bafa9707-0bf2-431e-b68d-faf49f74488b",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796227212945
+      },
+      {
+        "executionId": "e7fa46db-60e0-468a-a170-58516d5f86dc",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796293609228
+      },
+      {
+        "executionId": "e7fa46db-60e0-468a-a170-58516d5f86dc",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796293773198
       }
     ],
     "20.2 Add the six settings to the configuration table in `README.md`. Document the `resurrect` command: its options, its output files (`resurrected/` and `RESURRECTION.md`), its exit codes, and the demo flow from `exhume` through `autopsy` to `resurrect`.": [
@@ -1135,6 +1225,21 @@
         "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
         "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
         "timestamp": 1796124584659
+      },
+      {
+        "executionId": "bafa9707-0bf2-431e-b68d-faf49f74488b",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796227213011
+      },
+      {
+        "executionId": "e7fa46db-60e0-468a-a170-58516d5f86dc",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796293610539
+      },
+      {
+        "executionId": "e7fa46db-60e0-468a-a170-58516d5f86dc",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796293774621
       }
     ],
     "20.3 Rewrite the README privacy and security text. Replace the sentence \"Nothing is executed: Necromancer never runs code from a downloaded repository.\" with text stating that `exhume` and `autopsy` execute nothing and that `resurrect` executes third-party code. Describe: the best-effort sandbox that is not a full sandbox; the install step and its network access; the test step and the proxy-based restriction that only code honoring the proxy settings respects; the environment allowlist and the secrets it keeps out; that exhumed code can still read and write files the user account can access, including a `.env` file in another folder; the `.env*` exclusion from the working copy; the recommendation of a container or virtual machine for untrusted repositories; and that with a hosted provider, failing test output and file excerpts are sent to a third party, which `--no-llm` or the Ollama provider avoids. Do not call the sandbox secure, isolated, or safe for untrusted code.": [
@@ -1142,6 +1247,21 @@
         "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
         "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
         "timestamp": 1796124584758
+      },
+      {
+        "executionId": "bafa9707-0bf2-431e-b68d-faf49f74488b",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796227213077
+      },
+      {
+        "executionId": "e7fa46db-60e0-468a-a170-58516d5f86dc",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796293786463
+      },
+      {
+        "executionId": "e7fa46db-60e0-468a-a170-58516d5f86dc",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796293878542
       }
     ],
     "20.4 Write `test_readme.py` asserting that the README no longer contains \"Nothing is executed\", contains \"best-effort\" and \"not a full sandbox\", names the `resurrect` command and its options, and does not describe the sandbox as secure, isolated, or safe for untrusted code.": [
@@ -1149,6 +1269,21 @@
         "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
         "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
         "timestamp": 1796124584816
+      },
+      {
+        "executionId": "bafa9707-0bf2-431e-b68d-faf49f74488b",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796227213137
+      },
+      {
+        "executionId": "e7fa46db-60e0-468a-a170-58516d5f86dc",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796293885193
+      },
+      {
+        "executionId": "e7fa46db-60e0-468a-a170-58516d5f86dc",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796293956890
       }
     ],
     "21. Final checkpoint - ensure all tests pass": [
@@ -1156,6 +1291,21 @@
         "executionId": "0b444122-3024-4c50-b95f-442b0aed7a0d",
         "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
         "timestamp": 1796124584873
+      },
+      {
+        "executionId": "bafa9707-0bf2-431e-b68d-faf49f74488b",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796227213207
+      },
+      {
+        "executionId": "e7fa46db-60e0-468a-a170-58516d5f86dc",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796293967105
+      },
+      {
+        "executionId": "e7fa46db-60e0-468a-a170-58516d5f86dc",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796294783864
       }
     ],
     "1. Spec-1 additive changes, settings, errors, and dev dependency": [
@@ -1261,6 +1411,20 @@
         "executionId": "ffc82dff-bc72-4438-aaff-70d56db7fc00",
         "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
         "timestamp": 1796167515017
+      }
+    ],
+    "18. Edge-case tests": [
+      {
+        "executionId": "bafa9707-0bf2-431e-b68d-faf49f74488b",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796227858978
+      }
+    ],
+    "20. Documentation": [
+      {
+        "executionId": "e7fa46db-60e0-468a-a170-58516d5f86dc",
+        "chatSessionId": "sess_da1783f4-ae0a-4867-885e-d80a809cd52a",
+        "timestamp": 1796293956944
       }
     ]
   }

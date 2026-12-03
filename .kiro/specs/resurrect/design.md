@@ -340,7 +340,7 @@ whole file. Do not propose edits to test files.
 </previous-rejections>
 ```
 
-File excerpts are built by locating the files pytest/unittest names in its failure output (parsed by a small regex over traceback `File "..."` lines and pytest's `FAILED path::test` summary lines) and reading ±40 lines around the reported line, capped per file and in total by the context budget.
+File excerpts are built by locating the files pytest/unittest names in its failure output (parsed by a small regex over traceback `File "..."` lines and pytest's `FAILED path::test` summary lines) and reading ±40 lines around the reported line, capped per file and in total by the context budget. When the failure names only test files (for example an assertion failure), `find_imported_modules` reads those test files (`ast.parse`, with a line-regex fallback for files that are still Python 2; nothing is imported or run) and adds the project modules they import, mapped to `x.py`, `x/__init__.py` or `x/y.py` inside the staging copy, as editable excerpts from the top of the file; they follow the files the failure names, precede the read-only test files, and are dropped first by the budget truncation after the test output.
 
 ### Response schema and validation
 

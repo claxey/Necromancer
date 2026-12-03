@@ -36,3 +36,4 @@ Thumbs.db
 
 # Local run logs
 *.log
+*.log.err

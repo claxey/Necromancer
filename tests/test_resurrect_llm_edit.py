@@ -778,3 +778,132 @@ def test_property4_edit_validation_never_writes_outside_staging(edits):
         finally:
             for link in planted:
                 _remove_dir_link(link)
+
+
+# ---------- project modules imported by failing tests (Requirement 5.9) ----------
+
+ASSERT_FAILURE = """\
+============================= FAILURES =============================
+___________________ test_average_is_whole_units ___________________
+
+    def test_average_is_whole_units():
+>       assert ledger.average({"rent": 900, "food": 251}) == 575
+E       assert 575.5 == 575
+E        +  where 575.5 = <function average at 0x1>({'rent': 900, 'food': 251})
+
+test_ledger.py:9: AssertionError
+=========================== short test summary info ===========================
+FAILED test_ledger.py::test_average_is_whole_units - assert 575.5 == 575
+========================= 1 failed, 6 passed in 0.05s =========================
+"""
+
+
+def _write_tree(root: Path, files: dict[str, str]) -> Path:
+    for name, text in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    return root
+
+
+def _prompt_files(prompt: str) -> list[str]:
+    import re
+
+    return re.findall(r'<file path="([^"]+)"', prompt)
+
+
+def test_assertion_failure_names_only_tests_so_imported_module_is_excerpted(tmp_path):
+    from necromancer.core.resurrect.rules import apply_rule_fixes
+    from tests.helpers import copy_py2_failing_repo
+
+    staging = copy_py2_failing_repo(tmp_path)
+    for path in staging.glob("*.py"):
+        text = path.read_text(encoding="utf-8")
+        path.write_text(apply_rule_fixes(text).text, encoding="utf-8", newline="")
+    result = build_edit_prompt(ASSERT_FAILURE, staging, max_context_tokens=6000)
+    assert result.files == ["ledger.py", "test_ledger.py"]
+    assert '<file path="ledger.py">' in result.prompt  # editable: no read-only mark
+    assert '<file path="test_ledger.py" read-only="true">' in result.prompt
+    assert "def average(entries):" in result.prompt
+    assert "return total(entries) / len(entries)" in result.prompt
+    assert result.prompt.index('<file path="ledger.py">') < result.prompt.index("test_ledger.py\"")
+    assert "linked" not in result.files and ".env" not in result.files
+
+
+def test_from_package_and_relative_imports_resolve(tmp_path):
+    root = _write_tree(
+        tmp_path / "staging",
+        {
+            "pkg/__init__.py": "",
+            "pkg/mod.py": "def f():\n    return 1\n",
+            "pkg/util.py": "VALUE = 1\n",
+            "pkg/test_a.py": (
+                "from pkg.mod import f\nfrom . import util\n\ndef test_a():\n    assert 0\n"
+            ),
+        },
+    )
+    result = build_edit_prompt("pkg/test_a.py:5: AssertionError", root, max_context_tokens=3000)
+    assert result.files == ["pkg/mod.py", "pkg/util.py", "pkg/test_a.py"]
+    assert '<file path="pkg/util.py">' in result.prompt
+
+
+def test_python2_test_file_imports_are_found_without_parsing(tmp_path):
+    root = _write_tree(
+        tmp_path / "staging",
+        {
+            "ledger.py": "x = 1\n",
+            "test_l.py": "import os, ledger\nprint 'hi'\n\ndef test_l():\n    assert 0\n",
+        },
+    )
+    result = build_edit_prompt("test_l.py:5: AssertionError", root, max_context_tokens=3000)
+    assert result.files == ["ledger.py", "test_l.py"]
+
+
+def test_import_of_a_name_not_in_staging_adds_nothing(project):
+    body = "import requests\nimport os\n\ndef test_x():\n    assert 0\n"
+    (project / "tests" / "test_mod.py").write_text(body)
+    output = "tests/test_mod.py:5: AssertionError"
+    result = build_edit_prompt(output, project, max_context_tokens=3000)
+    assert result.files == ["tests/test_mod.py"]
+
+
+def test_imported_test_files_and_env_files_are_not_added(project):
+    (project / "tests" / "helpers_test.py").write_text("X = 1\n")
+    (project / ".env").mkdir()
+    (project / ".env" / "settings.py").write_text("SECRET = 1\n")
+    (project / "conftest.py").write_text("Y = 1\n")
+    (project / "tests" / "__init__.py").write_text("")
+    (project / "tests" / "test_mod.py").write_text(
+        "import helpers_test\nimport conftest\nimport pkg.mod\nfrom . import helpers_test\n"
+        "from .env import settings\n\ndef test_x():\n    assert 0\n"
+    )
+    from necromancer.core.resurrect.llm_edit import find_imported_modules
+
+    assert find_imported_modules(["tests/test_mod.py"], project) == ["pkg/mod.py"]
+
+
+def test_failure_that_names_an_editable_file_is_unchanged(project):
+    body = "import pkg.mod\n\ndef test_x():\n    assert 0\n"
+    (project / "tests" / "test_mod.py").write_text(body)
+    (project / "pkg" / "other.py").write_text("y = 1\n")
+    output = "pkg/other.py:1: in f\ntests/test_mod.py:4: AssertionError\n"
+    result = build_edit_prompt(output, project, max_context_tokens=3000)
+    assert result.files == ["pkg/other.py", "tests/test_mod.py"]  # pkg/mod.py not added
+    assert "src_line_1 " not in result.prompt
+
+
+def test_imported_modules_respect_the_token_cap_and_drop_first(project):
+    for i in range(6):
+        (project / "pkg" / f"m{i}.py").write_text(SRC_TEXT)
+    names = ", ".join(f"pkg.m{i}" for i in range(6))
+    body = f"import {names}\n\ndef test_x():\n    assert 0\n"
+    (project / "tests" / "test_mod.py").write_text(body)
+    output = "tests/test_mod.py:4: AssertionError\n" + "noise line\n" * 300 + "1 failed"
+    for cap in (3000, 1500, 900, 400):
+        result = build_edit_prompt(output, project, max_context_tokens=cap)
+        assert _total(result) <= cap
+    tight = build_edit_prompt(output, project, max_context_tokens=1100)
+    assert tight.truncated is True
+    assert "1 failed" in tight.prompt
+    assert tight.files[-1] == "tests/test_mod.py"  # the test file stays; imports go first
+    assert len(tight.files) < 7

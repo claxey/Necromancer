@@ -688,6 +688,93 @@ def find_traceback_locations(output: str, staging_root: Path) -> list[TracebackL
     return locations
 
 
+# ---------- project modules a failing test imports ----------
+
+_IMPORT_LINE = re.compile(r"^[ \t]*import[ \t]+([^#;\r\n]+)", re.MULTILINE)
+_FROM_LINE = re.compile(
+    r"^[ \t]*from[ \t]+(\.*)([\w.]*)[ \t]+import[ \t]+\(?([^#;\r\n]*)", re.MULTILINE
+)
+
+
+def _imports_of(text: str) -> list[tuple[int, str, list[str]]]:
+    """(relative level, module, imported names) for each import in `text`, in order.
+
+    Read with `ast.parse`; a file that does not parse (it may still be Python 2) falls
+    back to a line-by-line regex. The code is never imported or run.
+    """
+    found: list[tuple[int, str, list[str]]] = []
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            tree = ast.parse(text)
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        for match in _IMPORT_LINE.finditer(text):
+            for part in match.group(1).split(","):
+                name = part.strip().split(" as ")[0].strip()
+                if re.fullmatch(r"[\w.]+", name):
+                    found.append((0, name, []))
+        for match in _FROM_LINE.finditer(text):
+            names = [n.strip().split(" as ")[0].strip() for n in match.group(3).split(",")]
+            names = [n for n in names if n.isidentifier()]
+            found.append((len(match.group(1)), match.group(2), names))
+        return found
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            found.extend((0, alias.name, []) for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            found.append((node.level, node.module or "", [a.name for a in node.names]))
+    return found
+
+
+def find_imported_modules(
+    test_paths: Sequence[str],
+    staging_root: Path,
+    is_test_file: Callable[[str | PurePath], bool] = default_is_test_file,
+) -> list[str]:
+    """Project modules that the named test files import, as staging-relative `.py` paths.
+
+    `import x`, `import x.y`, `from x import a`, `from x.y import a` and relative
+    `from . import a` become `x.py`, `x/__init__.py`, `x/y.py` and so on (`from x import a`
+    also tries `x/a.py`). Absolute names are looked up under the staging root, then
+    under the test file's own folder; relative ones under that folder (one level up per
+    extra dot). Only files that exist in the staging copy, pass the same containment
+    and link checks as other excerpts, are not test files, and are not `.env*` files or
+    in skipped folders are returned, in order of first appearance. Standard library
+    and third-party modules do not exist there and add nothing. Purely lexical.
+    """
+    root = Path(staging_root).resolve(strict=True)
+    result: list[str] = []
+    for test_path in test_paths:
+        try:
+            text = decode_text((root / test_path).read_bytes())
+        except OSError:
+            continue
+        if text is None:
+            continue
+        folder = PurePath(test_path).parent
+        for level, module, names in _imports_of(normalize_newlines(text)):
+            keep = max(0, len(folder.parts) - (level - 1))
+            base = PurePath(*folder.parts[:keep]) if level else None
+            bases = [base] if base is not None else [PurePath(), folder]
+            dotted = module.split(".") if module else []
+            targets = [dotted] if dotted else []
+            targets += [[*dotted, name] for name in names if name != "*"]
+            for prefix in bases:
+                for parts in targets:
+                    for candidate in (
+                        PurePath(prefix, *parts[:-1], parts[-1] + ".py"),
+                        PurePath(prefix, *parts, "__init__.py"),
+                    ):
+                        relative = _staging_relative(candidate.as_posix(), root)
+                        if (
+                            relative is not None
+                            and relative not in result
+                            and not is_test_file(relative)
+                            and relative.endswith(".py")
+                        ):
+                            result.append(relative)
+    return result
+
 # ---------- excerpts ----------
 
 
@@ -696,6 +783,7 @@ class FileExcerpt:
     path: str  # relative to the staging copy, forward slashes
     is_test: bool  # shown read-only; the LLM may not edit it
     text: str
+    imported: bool = False  # added only because a failing test file imports it (Requirement 5.9)
 
 
 def _windows(lines: Sequence[int | None], total: int) -> list[tuple[int, int]]:
@@ -722,24 +810,30 @@ def build_file_excerpts(
     locations: Sequence[TracebackLocation],
     staging_root: Path,
     is_test_file: Callable[[str | PurePath], bool] = default_is_test_file,
+    imported: Sequence[str] = (),
 ) -> list[FileExcerpt]:
     """About 40 lines around each reported line of each named file.
 
     Files the LLM may edit come first, then test files (read-only context), each group
     in order of first appearance, at most `MAX_EXCERPT_FILES` in all. Unreadable and
-    non-text files are skipped.
+    non-text files are skipped. `imported` holds project modules (see
+    `find_imported_modules`) added as editable files from their top, after the named
+    editable files and before the test files, within the same file cap.
     """
     root = Path(staging_root).resolve(strict=True)
     by_file: dict[str, list[int | None]] = {}
     for location in locations:
         by_file.setdefault(location.path, []).append(location.line)
+    named = len(by_file)
+    for path in imported:
+        by_file.setdefault(path, [None])
     # A line number is more useful than a summary-only mention of the same file.
     for path, lines in by_file.items():
         if any(line is not None for line in lines):
             by_file[path] = [line for line in lines if line is not None]
 
     excerpts: list[FileExcerpt] = []
-    for path, lines in by_file.items():
+    for index, (path, lines) in enumerate(by_file.items()):
         if is_env_file(PurePath(path).name):
             continue
         try:
@@ -755,9 +849,28 @@ def build_file_excerpts(
             f"lines {start}-{end}:\n" + "\n".join(file_lines[start - 1 : end])
             for start, end in _windows(lines, len(file_lines))
         ]
-        excerpts.append(FileExcerpt(path, bool(is_test_file(path)), "\n...\n".join(parts)))
-    excerpts.sort(key=lambda excerpt: excerpt.is_test)  # stable: keeps appearance order
-    return excerpts[:MAX_EXCERPT_FILES]
+        excerpts.append(
+            FileExcerpt(
+                path,
+                bool(is_test_file(path)),
+                "\n...\n".join(parts),
+                imported=index >= named,
+            )
+        )
+    # Stable: keeps appearance order within each group.
+    excerpts.sort(key=lambda excerpt: (excerpt.is_test, excerpt.imported))
+    kept = excerpts[:MAX_EXCERPT_FILES]
+    # Imported modules sit between named editable files and tests, but never crowd a
+    # named file out of the cap.
+    if len(excerpts) > MAX_EXCERPT_FILES and any(e.imported for e in excerpts):
+        named_files = [e for e in excerpts if not e.imported]
+        room = max(0, MAX_EXCERPT_FILES - len(named_files))
+        extra = [e for e in excerpts if e.imported][:room]
+        kept = sorted(
+            named_files[:MAX_EXCERPT_FILES] + extra,
+            key=lambda e: (e.is_test, e.imported),
+        )
+    return kept
 
 
 # ---------- the prompt ----------
@@ -845,9 +958,17 @@ def build_edit_prompt(
     unresolved_text, rejections_text = side
 
     failure = clean(test_output.strip("\n")) or "(no output captured)"
-    excerpts = build_file_excerpts(
-        find_traceback_locations(test_output, root), root, is_test_file=is_test_file
-    )
+    locations = find_traceback_locations(test_output, root)
+    imported: list[str] = []
+    if locations and all(is_test_file(location.path) for location in locations):
+        # The failure names only tests (an assertion failure): show the project modules
+        # those tests import, so the LLM sees the code it has to change (Requirement 5.9).
+        imported = find_imported_modules(
+            list(dict.fromkeys(location.path for location in locations)),
+            root,
+            is_test_file=is_test_file,
+        )
+    excerpts = build_file_excerpts(locations, root, is_test_file=is_test_file, imported=imported)
     bodies = [clean(excerpt.text) for excerpt in excerpts]
     blocks = [_file_block(excerpt, body) for excerpt, body in zip(excerpts, bodies, strict=True)]
 
@@ -867,19 +988,25 @@ def build_edit_prompt(
         if estimate_tokens(failure) > target:
             failure, truncated = truncate_tail_to_tokens(failure, target), True
 
-    # Stage 2: drop excerpts from the end; cut the last one left if it still shows enough.
-    while blocks and estimate_tokens(failure) + sum(cost(block) for block in blocks) > room:
+    # Stage 2: drop excerpts from the end, imported modules before everything else; cut
+    # the last one left if it still shows enough.
+    kept = list(range(len(blocks)))
+    while kept and estimate_tokens(failure) + sum(cost(blocks[i]) for i in kept) > room:
         truncated = True
-        if len(blocks) > 1:
-            blocks.pop()
+        if len(kept) > 1:
+            fallback = [i for i in kept if excerpts[i].imported]
+            kept.remove(fallback[-1] if fallback else kept[-1])
             continue
-        available = room - estimate_tokens(failure) - cost(_file_block(excerpts[0], ""))
+        only = kept[0]
+        available = room - estimate_tokens(failure) - cost(_file_block(excerpts[only], ""))
         if available < MIN_EXCERPT_TOKENS:
-            blocks.pop()
+            kept.pop()
             break
         # Fits: ceil(a + b) <= ceil(a) + ceil(b), and the body is cut to `available`.
-        blocks[0] = _file_block(excerpts[0], truncate_to_tokens(bodies[0], available))
+        blocks[only] = _file_block(excerpts[only], truncate_to_tokens(bodies[only], available))
         break
+    blocks = [blocks[i] for i in kept]
+    excerpts = [excerpts[i] for i in kept]
 
     # Last resort, when even the test output's floor does not fit.
     if estimate_tokens(failure) + sum(cost(block) for block in blocks) > room:
@@ -891,5 +1018,5 @@ def build_edit_prompt(
         prompt=prompt,
         estimated_input_tokens=estimate_tokens(EDIT_SYSTEM_PROMPT) + estimate_tokens(prompt),
         truncated=truncated,
-        files=[excerpt.path for excerpt in excerpts[: len(blocks)]],
+        files=[excerpt.path for excerpt in excerpts],
     )

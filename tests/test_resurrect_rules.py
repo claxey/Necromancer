@@ -1108,10 +1108,10 @@ def _escape_triple(body: str, prefix: str, quote: str) -> str:
     if "b" in prefix.lower():
         body = body.encode("ascii", "replace").decode("ascii")
     body = body.replace("\\", "\\\\")
+    if body.endswith(quote):  # first: the run-of-three fix below also ends in a quote
+        body = body[:-1] + "\\" + quote
     while quote * 3 in body:
         body = body.replace(quote * 3, quote * 2 + "\\" + quote, 1)
-    if body.endswith(quote):
-        body = body[:-1] + "\\" + quote
     return body
 
 

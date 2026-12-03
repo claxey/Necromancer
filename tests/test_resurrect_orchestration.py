@@ -3,12 +3,19 @@
 from pathlib import Path
 
 import pytest
+from typer.testing import CliRunner
 
+from necromancer.cli import main
 from necromancer.core.autopsy import run_autopsy
 from necromancer.core.config import Settings
-from necromancer.core.errors import ResurrectExistsError, WorkspaceNotIndexedError
+from necromancer.core.errors import (
+    ResurrectExistsError,
+    SandboxCreationError,
+    StagingWriteError,
+    WorkspaceNotIndexedError,
+)
 from necromancer.core.llm import FakeEmbedder, FakeProvider
-from necromancer.core.resurrect import ResurrectResult, resurrect
+from necromancer.core.resurrect import ResurrectResult, orchestrate, resurrect
 from necromancer.core.resurrect.copytree import (
     BACKUP_SUFFIX,
     hash_tree,
@@ -405,5 +412,130 @@ def test_nonempty_plan_passing_baseline_still_applies_fixes(ws, venv_parent):
     final = resurrected_path(ws.path)
     assert result.working_copy == final
     assert 'print "Installing graveyard..."' not in (final / "setup.py").read_text("utf-8")
+    assert hash_tree(ws.repo_dir) == repo_before
+    _assert_no_leftovers(ws, steps)
+
+
+# --- Edge cases (Requirement 15) ----------------------------------------------
+
+
+class InstallFailedSteps(FakeSteps):
+    """The pip install step always fails; the test step must never run."""
+
+    def install(self, staging: Path, settings: Settings, *, outside_of=()) -> InstallResult:
+        result = super().install(staging, settings, outside_of=outside_of)
+        return result.model_copy(update={
+            "status": "failed", "returncode": 1,
+            "output": "ERROR: No matching distribution found for graveyard-dep",
+        })
+
+
+def test_install_failure_without_llm_is_reported_in_not_fixed(ws, venv_parent):
+    repo_before = hash_tree(ws.repo_dir)
+    steps = InstallFailedSteps(venv_parent)
+
+    result = _run(ws, steps, use_llm=False)
+
+    assert steps.test_dirs == []
+    assert result.report.result == "stopped early"
+    assert result.report.final.outcome == "install-failed"
+    assert any(
+        line.startswith("tests still install-failed")
+        and "No matching distribution found" in line
+        for line in result.report.not_fixed
+    )
+    assert any("LLM fix skipped" in line for line in result.report.skipped)
+    assert hash_tree(ws.repo_dir) == repo_before
+    _assert_no_leftovers(ws, steps)
+
+
+def test_staging_write_failure_raises_and_cleans_up(ws, venv_parent, monkeypatch):
+    previous = _plant_previous(ws)
+    (ws.path / RESURRECTION_FILENAME).write_text("old report\n", encoding="utf-8")
+    repo_before = hash_tree(ws.repo_dir)
+    steps = FakeSteps(venv_parent)
+
+    def failing_copy(src, dst, on_skip=None):
+        Path(dst).mkdir(parents=True)
+        (Path(dst) / "partial.py").write_text("x = 1\n", encoding="utf-8")
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(orchestrate, "copy_working_tree", failing_copy)
+
+    with pytest.raises(StagingWriteError, match="No space left on device"):
+        _run(ws, steps, force=True)
+
+    assert steps.test_dirs == []  # only the baseline scratch copy, never the loop on staging
+    assert hash_tree(resurrected_path(ws.path)) == previous
+    assert (ws.path / RESURRECTION_FILENAME).read_text(encoding="utf-8") == "old report\n"
+    assert hash_tree(ws.repo_dir) == repo_before
+    _assert_no_leftovers(ws, steps)
+
+
+@pytest.mark.parametrize("call", [1, 2], ids=["baseline", "attempt-1"])
+def test_venv_creation_failure_raises_and_cleans_up(ws, venv_parent, call):
+    previous = _plant_previous(ws)
+    repo_before = hash_tree(ws.repo_dir)
+    error = SandboxCreationError("Could not create the sandbox virtual environment: no disk")
+    steps = FakeSteps(venv_parent, fail_on_install={call: error})
+
+    with pytest.raises(SandboxCreationError, match="sandbox virtual environment"):
+        _run(ws, steps, force=True)
+
+    assert len(steps.install_dirs) == call
+    assert hash_tree(resurrected_path(ws.path)) == previous
+    assert hash_tree(ws.repo_dir) == repo_before
+    _assert_no_leftovers(ws, steps)
+
+
+def test_keyboard_interrupt_through_the_cli_is_clean(ws, venv_parent, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    previous = _plant_previous(ws)
+    repo_before = hash_tree(ws.repo_dir)
+    steps = FakeSteps(venv_parent, fail_on_test={2: KeyboardInterrupt()})
+
+    def core(workspace, **kwargs):
+        return resurrect(workspace, install=steps.install, run_tests_fn=steps.run_tests,
+                         embedder=FakeEmbedder(), now=REGISTRY_NOW, **kwargs)
+
+    monkeypatch.setattr(main, "get_settings", lambda: Settings())
+    monkeypatch.setattr(main, "get_provider", lambda s: FakeProvider(reply=SUMMARY))
+    monkeypatch.setattr(main, "get_fetch_json", lambda: FakeRegistry())
+    monkeypatch.setattr(main, "core_resurrect", core)
+
+    result = CliRunner().invoke(main.app, ["resurrect", str(ws.path), "--force"])
+
+    # Click turns Ctrl-C into a short "Aborted!" and a SystemExit (130; 1 in older versions).
+    assert result.exit_code in (1, 130)
+    assert "Traceback" not in result.output
+    assert isinstance(result.exception, SystemExit)
+    assert len(steps.test_dirs) == 2
+    assert hash_tree(resurrected_path(ws.path)) == previous
+    assert hash_tree(ws.repo_dir) == repo_before
+    _assert_no_leftovers(ws, steps)
+
+
+def test_environmental_only_stop_is_reported(ws, venv_parent):
+    repo_before = hash_tree(ws.repo_dir)
+    env_output = (
+        "E   requests.exceptions.ConnectionError: Failed to establish a new connection\n"
+        "FAILED tests/test_app.py::test_fetch - requests.exceptions.ConnectionError\n"
+        "1 failed\n"
+    )
+    provider = FakeProvider(reply='{"edits": []}')
+    steps = FakeSteps(venv_parent, results=[_test_result("failed", 0, 1, 0, env_output)])
+
+    result = _run(ws, steps, provider=provider)
+
+    assert result.report.result == "stopped early"
+    assert result.report.stop_reason == "environmental_only"
+    # Never sent to the LLM as a defect (the one prompt is the autopsy summary).
+    assert result.report.llm_calls == 0
+    assert all("ConnectionError" not in str(prompt) for prompt in provider.prompts)
+    text = result.report_path.read_text(encoding="utf-8")
+    assert "**stopped early**: only environmental failures remain." in text
+    skipped = text.split("\n## Skipped\n")[1].split("\n## ")[0]
+    assert "environmental failure (needs network or a credential)" in skipped
+    assert "ConnectionError" in skipped
     assert hash_tree(ws.repo_dir) == repo_before
     _assert_no_leftovers(ws, steps)

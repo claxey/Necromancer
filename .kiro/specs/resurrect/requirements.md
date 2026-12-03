@@ -164,7 +164,7 @@ This spec is the first one in which Necromancer executes code from a downloaded 
 6. WHEN a Python file parsed under Python 3 before an edit and does not parse after it, THE system SHALL revert that file to its state before the edit and record the revert.
 7. THE system SHALL apply edits by exact text replacement and SHALL NOT write a whole file from LLM output.
 8. THE system SHALL treat repository text sent to the LLM (source, test output, README) as data, and SHALL state this in the prompt. Validation in this requirement applies whatever the LLM was told.
-9. THE system SHALL build each prompt from: the failing test output (truncated to the context budget), the content of the files the failure names (truncated), and the fix items still unresolved. THE prompt SHALL NOT contain environment variables, API keys, or `.env` content.
+9. THE system SHALL build each prompt from: the failing test output (truncated to the context budget), the content of the files the failure names (truncated), and the fix items still unresolved. WHEN the failure names only test files, THE prompt SHALL also include, as editable files and after the files the failure names, the project modules those test files import, found by reading the test files without running them and cut first when the context budget is exceeded. THE prompt SHALL NOT contain environment variables, API keys, or `.env` content.
 10. WHEN a response yields no applicable edit, THE system SHALL count the attempt, skip the test step for it, and record the reason.
 11. THE system SHALL accept edits to dependency manifests (`requirements*.txt`, `pyproject.toml`, `setup.py`) subject to the same validation.
 

@@ -1079,3 +1079,162 @@ def test_stop_reason_order(records, options, expected):
               "max_llm_calls": 6, **options}
 
     assert stop_reason(state, **kwargs) == expected
+
+
+# --- Edge cases (Requirement 15) ----------------------------------------------
+
+
+class ScriptSteps(FakeSteps):
+    """The nth test run returns `results[n - 1]` (the last one repeats)."""
+
+    def __init__(self, venv_parent: Path, results, **kwargs) -> None:
+        super().__init__(venv_parent, **kwargs)
+        self.results = list(results)
+
+    def run_tests(self, staging: Path, venv: SandboxVenv, settings: Settings) -> TestStepResult:
+        super().run_tests(staging, venv, settings)
+        return self.results[min(len(self.test_calls), len(self.results)) - 1]
+
+
+class PipTailSteps(FakeSteps):
+    """A failing install whose pip output has a long head and a distinctive tail."""
+
+    def install(self, staging: Path, settings: Settings, *, outside_of=()) -> InstallResult:
+        result = super().install(staging, settings, outside_of=outside_of)
+        output = "HEAD-MARKER" + "x" * 6000 + "PIP-TAIL"
+        return result.model_copy(update={"output": output})
+
+
+def test_install_failure_with_llm_sends_pip_tail_and_skips_tests(workspace, venv_parent):
+    steps = PipTailSteps(venv_parent, install_status="failed")
+    provider = ScriptedProvider(_reply(BUMP_REQUESTS))
+
+    result, steps, _ = _loop(workspace, venv_parent, provider, steps=steps, max_attempts=2)
+
+    assert steps.test_calls == []  # neither the baseline, attempt 1, nor attempt 2 ran tests
+    assert [r.test_result for r in result.records] == ["install-failed", "install-failed"]
+    assert result.records[0].install_result == "failed"
+    assert result.final.outcome == "install-failed"
+    prompt = provider.prompts[0][0]
+    assert "install step" in prompt and "PIP-TAIL" in prompt
+    assert "HEAD-MARKER" not in prompt  # only the tail is sent
+    assert result.stop_reason == "max_attempts"
+
+
+def test_install_failure_without_llm_stops(workspace, venv_parent):
+    steps = FakeSteps(venv_parent, install_status="failed")
+    provider = ScriptedProvider(_reply(FIX_APP))
+
+    result, steps, _ = _loop(workspace, venv_parent, provider, steps=steps, use_llm=False)
+
+    assert result.stop_reason == "llm_unavailable_or_capped"
+    assert provider.prompts == [] and steps.test_calls == []
+    assert len(result.records) == 1
+    assert result.final.outcome == "install-failed"
+    assert any("tests still install-failed" in line for line in result.skipped)
+    assert "--no-llm" in result.warnings[0]
+
+
+@pytest.mark.parametrize(
+    ("outcome", "phrase"),
+    [("timeout", "did not finish within"), ("output-limit", "printed more than")],
+)
+def test_timeout_and_output_limit_tell_the_llm_only_the_limit_and_tail(
+    workspace, venv_parent, outcome, phrase
+):
+    long_output = "HEAD-MARKER" + "A" * 6000 + "TAIL-MARKER"
+    steps = ScriptSteps(venv_parent, [
+        _test_result("failed", 0, 1, 0, output=FAILING_OUTPUT),  # baseline
+        _test_result(outcome, output=long_output),  # attempt 1
+        _test_result("passed", 1, 0, 0, output="1 passed"),  # attempt 2
+    ])
+    provider = ScriptedProvider(_reply(FIX_APP))
+
+    result, _, _ = _loop(workspace, venv_parent, provider, steps=steps)
+
+    # The run goes on to the next attempt instead of stopping.
+    assert [r.test_result for r in result.records] == [outcome, "passed"]
+    assert result.stop_reason == "tests_passed"
+    prompt = provider.prompts[0][0]
+    assert phrase in prompt and "TAIL-MARKER" in prompt
+    assert "HEAD-MARKER" not in prompt
+    assert "E   assert" not in prompt  # no earlier failure text mixed in
+
+
+def test_edit_that_breaks_parsing_is_reverted_and_other_edits_kept(llm_setup):
+    staging, steps, state = llm_setup
+    app_before = (staging / "app.py").read_bytes()
+    breaks = _edit("app.py", "return a * b", "return a *")
+    provider = ScriptedProvider(_reply(breaks, BUMP_REQUESTS), _reply(FIX_APP))
+
+    second = _llm(staging, provider, state, steps)
+
+    assert (staging / "app.py").read_bytes() == app_before  # byte-exact
+    assert "requests==2.31.0" in (staging / "requirements.txt").read_text(encoding="utf-8")
+    assert second.reverted_files == ["app.py"]
+    assert [(c.file, c.source) for c in second.changes] == [("requirements.txt", "llm")]
+    assert [(r.file, r.reason) for r in second.rejected_edits] == [
+        ("app.py", llm_edit.REVERTED_REASON)
+    ]
+    assert second.test_result == "failed"  # the kept edit still ran through the test step
+
+    _llm(staging, provider, state, steps)
+
+    assert llm_edit.REVERTED_MESSAGE in provider.prompts[1][0]
+
+
+def test_missing_and_duplicated_old_text_are_rejected_and_fed_back(llm_setup):
+    staging, steps, state = llm_setup
+    before = hash_tree(staging)
+    missing = _edit("app.py", "return a // b", "return a + b")
+    duplicated = _edit("app.py", "return a", "return b")  # occurs twice in app.py
+    provider = ScriptedProvider(_reply(missing, duplicated), _reply(FIX_APP))
+
+    second = _llm(staging, provider, state, steps)
+
+    assert [r.reason for r in second.rejected_edits] == ["old_not_found", "old_not_unique"]
+    assert second.changes == [] and second.test_result == "not-run"
+    assert len(steps.test_calls) == 1  # attempt 1's run only
+    assert hash_tree(staging) == before
+
+    third = _llm(staging, provider, state, steps)
+
+    next_prompt = provider.prompts[1][0]
+    assert llm_edit.REJECTION_MESSAGES["old_not_found"] in next_prompt
+    assert llm_edit.REJECTION_MESSAGES["old_not_unique"] in next_prompt
+    assert third.test_result == "passed"
+
+
+def test_response_without_edits_counts_as_an_attempt_and_skips_the_test_step(llm_setup):
+    staging, steps, state = llm_setup
+    provider = ScriptedProvider(_reply())
+
+    second = _llm(staging, provider, state, steps)
+
+    assert second.number == 2 and second.test_result == "not-run"
+    assert second.install_result == "skipped" and second.changes == []
+    assert "no edits" in second.test_output
+    assert state.llm_calls == 1 and len(state.records) == 2
+    assert len(steps.install_calls) == 1 and len(steps.test_calls) == 1
+
+
+def test_provider_failing_after_the_first_call_keeps_rule_fixes_and_lists_skipped_work(
+    workspace, venv_parent
+):
+    provider = ScriptedProvider(_reply(BUMP_REQUESTS), LLMUnavailableError("Groq is down"))
+
+    result, _, _ = _loop(workspace, venv_parent, provider, plan=REVIEW_PLAN,
+                         extra_files={"legacy.py": "print 'hi'\n"})
+
+    assert result.stop_reason == "llm_unavailable_or_capped"
+    assert result.llm_calls == 2 and provider.replies == []
+    # The rule-based fix from attempt 1 is still in the working copy and the record.
+    assert (workspace / "resurrected.tmp" / "legacy.py").read_text(encoding="utf-8") == (
+        "print('hi')\n"
+    )
+    assert ("legacy.py", "rule:py2-print") in [
+        (c.file, c.source) for c in result.records[0].changes
+    ]
+    assert "Groq is down" in result.warnings[0]
+    assert any("nose is a dead dependency" in line for line in result.skipped)
+    assert any("tests still failed" in line for line in result.skipped)

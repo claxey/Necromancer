@@ -233,3 +233,24 @@ def test_report_never_contains_the_api_key(tmp_path, monkeypatch):
     assert "[redacted]" in text
     # Without any leak in the fields, the key never appears either.
     assert fake_key not in render_resurrection_md(_report(), secrets=secret_values(settings))
+
+
+def test_environmental_only_stop_wording():
+    report = _report(
+        result="stopped early", stop_reason="environmental_only",
+        final=_summary("failed", 2, 1, 0),
+        skipped=["environmental failure (needs network or a credential): E   ConnectionError"],
+    )
+    text = render_resurrection_md(report)
+    result = _section(text, "Result")
+    assert "**stopped early**: only environmental failures remain." in result
+    assert "(stop reason: `environmental_only`)" in result
+    assert "environmental failure (needs network or a credential)" in _section(text, "Skipped")
+
+
+def test_test_count_drop_is_visible_side_by_side():
+    report = _report(baseline=_summary("passed", 10, 0, 0), final=_summary("passed", 8, 0, 0))
+    results = _section(render_resurrection_md(report), "Test Results")
+    assert "| Passed | 10 | 8 |" in results
+    assert "| Failed | 0 | 0 |" in results
+    assert "| Errored | 0 | 0 |" in results

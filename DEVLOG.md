@@ -1750,3 +1750,192 @@ New entries go at the bottom. Each entry lists what changed, how it was verified
 - Not known whether the cancelled real run changed any core code before it stopped. Next session: run the full suite before continuing.
 
 **Next:** Re-run the real end-to-end runs, then 18.1, 18.2, checkpoint 19, docs (20), final checkpoint (21).
+
+---
+
+## Entry 74: First real resurrect run (py2_failing_repo fixture)
+
+**Request:** Real end-to-end resurrect runs; fix only what breaks.
+
+**Done:**
+- State check: no code changes since c9f58a8. Deleted the leftover _tmp_*.py scripts. Rebuilt `workspaces/local__py2_failing_repo` with the real workspace code, real index and a junction link.
+- Ran `necromancer resurrect workspaces\local__py2_failing_repo --max-llm-calls 2 --max-attempts 3` with real venv, real pip, real pytest and Groq. Log: `e2e-real-fixture-20261202-135653.log`.
+
+**Verified (as reported by sub-agent):**
+- Full suite before the run: 1417 passed, 7 skipped. ruff clean.
+- Run took about 1 minute, no traceback. Risk High 8 -> Low 0. Tests before: install-failed (baseline pins PyYAML==3.10); after: 6 passed, 1 failed. 3 attempts, 2 LLM calls, stop reason max_attempts, warning "tests still fail".
+- Attempt 1 rule fixes applied and PyYAML bumped to 6.0.4; only test_average_is_whole_units failed.
+- repo/ hash unchanged; .env and the link absent from resurrected/ and listed as skipped; no leftover temp dirs; Groq key scan: no match.
+- Exit code not captured (launched without -PassThru).
+
+**Problems hit:**
+- Both LLM edits were rejected as old_not_found. The prompt only contained test_ledger.py, because the failure output names only the test file (assertion fails in the test). The LLM never saw ledger.py and guessed its contents. Not a code bug; requirement 5.9 only excerpts files the failure names. Fixing it means extending 5.9 (e.g. also include project modules the failing tests import). Waiting on the user's decision.
+- `e2e-real-fixture-*.log.err` is not covered by .gitignore.
+
+**Next:** User decides on the prompt gap; then run 2 (python-instagram), 18.1, 18.2, checkpoint 19, docs, final checkpoint.
+
+---
+
+## Entry 75: Prompt includes imported modules; real fixture run passes
+
+**Request:** User chose to extend the prompt so the LLM sees the project modules a failing test imports.
+
+**Done:**
+- `llm_edit.find_imported_modules` (ast with Python 2 regex fallback, lexical only) and `imported=` in build_file_excerpts. Only used when every named location is a test file. Imported excerpts sit after named editable files, before read-only tests, and are dropped first under the token budget.
+- 7 offline tests in test_resurrect_llm_edit.py.
+- Requirement 5.9 and design.md prompt section: one sentence each (validate_spec_format: no issues).
+- .gitignore: `*.log.err`.
+- Rebuilt `workspaces/local__py2_failing_repo` and re-ran the real resurrect once. Log: `e2e-real-fixture-20261202-141715.log`.
+
+**Verified (as reported by sub-agent):**
+- ruff clean; `-m "not subprocess"`: 1376 passed, 6 skipped; llm_edit/loop/e2e/fixtures incl. subprocess: 179 passed, 1 skipped.
+- Real run: exit 0, 48.7 s, tests pass at attempt 2 with 1 LLM call (7 passed). Risk High 8 -> Low 0. The LLM changed `/` to `//` in ledger.py and it was applied. No warnings. repo/ unchanged; .env and link excluded and listed; no leftover temp dirs; Groq key scan: no match.
+
+**Problems hit:**
+- First workspace rebuild hit a PermissionError on index/chroma.sqlite3 from an earlier lost launch; succeeded on retry.
+- Tests before is install-failed because the original repo pins PyYAML==3.10, which doesn't install on Python 3.12.
+
+**Next:** real run 2 on python-instagram.
+
+---
+
+## Entry 76: Real resurrect run on python-instagram
+
+**Request:** Second real end-to-end run, on a small real dead repo.
+
+**Done:**
+- Ran `necromancer resurrect workspaces\facebookarchive__python-instagram --max-llm-calls 2 --max-attempts 3` (real venv, pip, pytest, Groq). Log: `e2e-real-instagram-20261202-142000.log`. No code changes.
+
+**Verified (as reported by sub-agent):**
+- Ended cleanly in about 73 s, no traceback; only warning "tests still fail". Stop reason max_attempts. Risk High 8 -> Low 0.
+- Attempt 1: raw_input -> input (tests.py, 2 places), unicode -> str (instagram/models.py), redis bumped to 8.2.0, simplejson to 4.3.0; install failed (bottle==0.12.7 imports imp).
+- Attempt 2 (LLM, applied): bottle pin relaxed to >=0.12.9 and the self-referencing python-instagram line removed; install then failed on beaker==1.6.4 (use_2to3).
+- Attempt 3 (LLM): reply not valid JSON, rejected, nothing applied.
+- Tests never ran (install-failed before and after; smoke test generated because tests.py isn't a pytest test file name).
+- repo/ unchanged (55 files); no leftover temp dirs; Groq key scan: no match; resurrected/ diff matches the report.
+
+**Problems hit:**
+- Exit code not captured (Start-Process object lost between shell calls); code path returns normally after the warning.
+- Old pinned deps (bottle, beaker) can't install on Python 3.12: outside our control. The risk score dropped to Low only because the rule fixes cleared the findings and the bumps, not because the project now runs.
+
+**Next:** 18.1, 18.2, checkpoint 19, docs (20), final checkpoint (21).
+
+---
+
+## Entry 77: Resurrect task 18.1 (loop edge-case tests)
+
+**Request:** Continue the resurrect run.
+
+**Done:**
+- tests/test_resurrect_loop.py: install failure with LLM (pip tail sent, tests skipped), install failure without LLM, timeout and output-limit continue and send only the limit plus the tail, parse-breaking edit reverted while other edits kept, missing/duplicated old text rejected and fed back, empty response counted with tests skipped, provider failure after one call keeps rule fixes and lists skipped work.
+- tests/test_resurrect_orchestration.py: install failure without LLM shows in Not Fixed.
+- No source changes (no bugs found). Invalid JSON and plain provider-error cases were already covered.
+
+**Verified (as reported by sub-agent):**
+- loop + orchestration: 71 passed. ruff clean.
+
+**Next:** 18.2.
+
+---
+
+## Entry 78: Resurrect task 18.2 (orchestration and report edge cases)
+
+**Request:** Continue the resurrect run.
+
+**Done:**
+- render.py: environmental_only stop text changed to "only environmental failures remain" (Requirement 15.3 wording); the CLI uses the same table.
+- tests/test_resurrect_orchestration.py: staging write failure, venv creation failure, Ctrl-C through the CLI (exit 130, no traceback), environmental-only stop reported and listed in Skipped. Each checks cleanup, repo/ hash and the previous resurrected/.
+- tests/test_resurrect_report.py: environmental-only wording, test-count drop visible side by side.
+- Healthy short form and worse-rating cases were already covered.
+
+**Verified (as reported by sub-agent):**
+- orchestration + report + CLI: 52 passed. ruff clean.
+
+**Next:** checkpoint 19, then docs (task 20).
+
+---
+
+## Entry 77: Resurrect tasks 18.1, 18.2 and checkpoint 19
+
+**Request:** Continue the resurrect run.
+
+**Done:**
+- 18.1 Loop edge-case tests: install failure with and without LLM, timeout and output-limit (only limit + tail sent), parse-breaking edit reverted with other edits kept, missing/duplicated old text, empty response, provider failure after one call. Plus an orchestration test for install failure in Not Fixed. No source bugs found.
+- 18.2 Orchestration/report/CLI edge cases: staging write failure, venv creation failure, Ctrl-C through the CLI (exit 130, no traceback), environmental-only stop, test-count drop side by side. render.py: environmental_only text changed to "only environmental failures remain" (Requirement 15.3).
+- Checkpoint 19: fixed a test-only bug in tests/test_resurrect_rules.py `_escape_triple` (could generate an unterminated string, failing 2 property cases).
+
+**Verified (as reported by sub-agents):**
+- 18.1: loop + orchestration 71 passed. 18.2: orchestration + report + CLI 52 passed.
+- Checkpoint 19: ruff clean. Full suite run 1: 2 failed (the generator bug), 1438 passed; run 2: 1440 passed, 7 skipped. `-m "not subprocess"`: 1392 passed, 6 skipped. Architecture, imports, secrets canary and e2e tests ran and passed. Nothing collected under tests/fixtures; 0 leftover sandbox folders.
+
+**Next:** task 20 (docs and README security rewrite), then final checkpoint 21 and a commit.
+
+---
+
+## Entry 78: Resurrect tasks 20.1, 20.2 (settings and README command docs)
+
+**Request:** Continue the resurrect run.
+
+**Done:**
+- 20.1 `.env.example`: six resurrect/sandbox settings with defaults and a comment that resurrect runs third-party code in a best-effort sandbox. New `tests/test_env_example.py` checks values, that they match the Settings defaults, and that no value looks like a real key.
+- 20.2 README: three commands in the intro; six settings in the configuration table; resurrect usage, options, output files, workspace layout and exit codes; a Resurrect section (flow, how it works, the real py2_failing_repo run, known limits); three troubleshooting rows. Links point to `#security-and-sandbox-limits`, which 20.3 adds.
+
+**Verified (as reported by sub-agents):**
+- env example + resurrect config: 33 passed; CLI smoke + resurrect CLI: 20 passed. ruff check tests clean.
+
+**Problems hit:**
+- Entry number 77 was used twice (two separate appends); this entry continues from 78.
+
+**Next:** 20.3 security rewrite, 20.4 README test, final checkpoint 21, commit.
+
+---
+
+## Entry 79: Resurrect task 20.3 (README security rewrite)
+
+**Request:** Continue the resurrect run.
+
+**Done:**
+- README: replaced "Nothing is executed" with: exhume and autopsy execute nothing, resurrect executes third-party code. Updated the Groq, embeddings, network and API-key privacy bullets.
+- New `## Security and sandbox limits` section (matches the CLI notice anchor): best-effort, not a full sandbox; what it does (temp venv, limits, env allowlist proven by the canary test, .env* excluded, repo/ hash check) and doesn't (install step has network and runs build code, test-step proxies only stop code that honors them, files your account can reach are readable, including a .env elsewhere); recommends a container or VM; hosted providers get failing output and excerpts with secrets redacted, avoided by --no-llm or Ollama.
+- Changed "safe zip extraction" to "zip extraction with path checks" so the README has no "secure", "isolated" or "safe".
+
+**Verified (as reported by sub-agent):**
+- resurrect CLI + report tests: 32 passed. Facts checked against env.py, copytree.py, orchestrate.py, render.py.
+
+**Next:** 20.4 README test, final checkpoint 21, commit.
+
+---
+
+## Entry 80: Resurrect task 20.4 (README test)
+
+**Request:** Continue the resurrect run.
+
+**Done:**
+- New `tests/test_readme.py` (19 tests): no "Nothing is executed"; "best-effort" and "not a full sandbox" present; resurrect and its four options named; the Security and sandbox limits heading matches the anchor in the CLI notice; no "secure", "isolated" or "safe for untrusted" anywhere; the six settings have rows in the configuration table. README unchanged.
+
+**Verified (as reported by sub-agent):**
+- 19 passed; ruff clean.
+
+**Next:** final checkpoint 21, commit.
+
+---
+
+## Entry 81: Resurrect final checkpoint 21; spec complete; committed
+
+**Request:** Continue the resurrect run.
+
+**Done:**
+- Final checkpoint 21. No code changes needed.
+- Committed the remaining spec-2 work (README, .env.example, .gitignore, spec updates, llm_edit/render fixes, new and extended tests). logo.txt left out (modified outside this work).
+
+**Verified (as reported by sub-agent):**
+- ruff check .: All checks passed.
+- Full suite: 1472 passed, 7 skipped, 0 failed (92 s). `-m "not subprocess"`: 1424 passed, 6 skipped, 49 deselected.
+- `necromancer --help` lists exhume, autopsy, resurrect; `resurrect --help` lists its four options.
+- Architecture, imports, README, .env.example, secrets canary and e2e tests all passed. Nothing collected under tests/fixtures; 0 leftover sandbox folders; no changes to dead_repo or the exhume-and-autopsy spec; no new runtime dependency.
+
+**Problems hit:**
+- Stray run logs remain in the project root (gitignored).
+- Known limit: old pinned deps that won't install on Python 3.12 stop resurrect's tests from running (python-instagram).
+
+**Next:** Optional follow-ups the user may choose: dependency bumping/patching for old pins, an optional Docker sandbox backend, pushing to GitHub.

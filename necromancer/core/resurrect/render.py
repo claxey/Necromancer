@@ -59,7 +59,7 @@ STOP_REASON_TEXT = {
         "no further fix was possible: LLM use was disabled, unavailable, or capped"
     ),
     "no_edits_applied_twice": "the last two LLM attempts applied no edit",
-    "environmental_only": "the remaining failures are environmental, not code problems",
+    "environmental_only": "only environmental failures remain",
 }
 
 # Requirement 8.9, repeated in the Security Notice (Requirement 13.10).
