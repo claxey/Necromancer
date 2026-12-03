@@ -94,6 +94,35 @@ _Written by an LLM from the repository's own files. Check it before relying on i
 **High** (score 8)
 ```
 
+## Try it in your browser (GitHub Codespaces)
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/claxey/Necromancer?quickstart=1)
+
+The Codespace installs Necromancer (CPU-only PyTorch) and builds a demo workspace from the bundled Python 2 fixture.
+The first start takes several minutes. Then, in the terminal:
+
+```bash
+necromancer --help
+
+# Resurrect the bundled Python 2 project with rule-based fixes only (no API key needed).
+# One test still fails afterwards: it needs the LLM fix shown in the demo.
+necromancer resurrect workspaces/demo__py2_failing_repo --no-llm
+
+# Diagnose a real archived project (the summary needs an API key; the rest doesn't).
+necromancer exhume https://github.com/facebookarchive/python-instagram
+necromancer autopsy workspaces/facebookarchive__python-instagram
+```
+
+To use the LLM, add `GROQ_API_KEY` as a Codespaces secret (GitHub Settings, Codespaces, Secrets, scoped to this
+repository) before creating the Codespace. The model is preset to `openai/gpt-oss-20b`. Then run the full loop:
+
+```bash
+necromancer resurrect workspaces/demo__py2_failing_repo --force --max-attempts 3 --max-llm-calls 2
+```
+
+`scripts/make_demo_workspace.py --force` rebuilds the demo workspace. Development and the recorded runs were on
+Windows; the Codespace runs Linux.
+
 ## Install
 
 Requires Python 3.11 or newer. Get the code with `git clone https://github.com/claxey/Necromancer.git` (or download

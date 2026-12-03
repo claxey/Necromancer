@@ -1973,3 +1973,43 @@ New entries go at the bottom. Each entry lists what changed, how it was verified
 - Clean install: clone, venv, pip and help all exit 0. pip took 334 s; venv 1341 MB; full suite 1472 passed, 7 skipped in 100 s; total 439 s.
 
 
+---
+
+## Entry 84: v0.1.0 tag, write-up and video script drafts
+
+**Request:** Record the video, write the Kiro write-up, tag a GitHub Release, submit by the evening of Dec 4 IST.
+
+**Done:**
+- Annotated tag v0.1.0 on ce1c1c2, pushed (refs/tags/v0.1.0 on GitHub). The Release page itself needs the GitHub website (gh CLI is not installed).
+- Drafted `docs/kiro-writeup.md` and `docs/video-script.md` for the user to review; not committed.
+
+**Problems hit:**
+- Could not open the Kiroween rules page (HTTP 403). Search snippets say the submission period ends December 4, 2026, 2:00 pm Pacific (December 5, 3:30 am IST), only projects started on or after October 30 are eligible, and the 2025 edition asked for a demo video under three minutes. The user should confirm the current requirements on the rules page.
+- Video recording and the Devpost submission are for the user.
+
+**Next:** User reviews the drafts, creates the Release from tag v0.1.0, records the video, submits.
+
+---
+
+## Entry 85: GitHub Codespaces setup for judges
+
+**Request:** Give judges a working link: set up a Codespace.
+
+**Done:**
+- `.devcontainer/devcontainer.json` (Python 3.12 image, 2 CPU / 8 GB, NECROMANCER_GROQ_MODEL preset) and `.devcontainer/setup.sh` (CPU-only torch, `pip install -e ".[dev]"`, builds the demo workspace).
+- `scripts/make_demo_workspace.py`: builds `workspaces/demo__py2_failing_repo` from the fixture with real metadata and a real index (exhume only takes GitHub URLs).
+- `.gitattributes`: `*.sh` keeps LF endings.
+- README: "Try it in your browser (GitHub Codespaces)" section with badge, commands, and GROQ_API_KEY as a Codespaces secret.
+
+**Decisions:**
+- CPU-only torch in the Codespace: the default Linux wheel adds several GB of CUDA libraries.
+- The judge path needs no API key (`resurrect --no-llm`, autopsy without summary); the LLM loop needs a Codespaces secret.
+
+**Verified:**
+- On Windows: the demo script built the workspace (5 chunks); `resurrect workspaces\demo__py2_failing_repo --no-llm` exited 0 in 99 s with rule fixes applied, 6 passed / 1 failed (the LLM-only division bug), risk High 8 -> Low 0.
+- README + architecture tests: 22 passed; ruff check .: clean.
+
+**Problems hit:**
+- Not run inside a real Codespace yet (needs the GitHub website). The Linux sandbox path (process-group kill) has never been run.
+
+**Next:** User opens the Codespace from the badge, waits for setup, runs the README commands and pytest, and reports any failure.
