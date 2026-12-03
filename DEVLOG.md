@@ -1972,7 +1972,4 @@ New entries go at the bottom. Each entry lists what changed, how it was verified
 - banner + CLI smoke tests: 23 passed; README + .env.example tests: 32 passed.
 - Clean install: clone, venv, pip and help all exit 0. pip took 334 s; venv 1341 MB; full suite 1472 passed, 7 skipped in 100 s; total 439 s.
 
-**Problems hit:**
-- pip wrote a notice to stderr, which PowerShell shows as NativeCommandError; pip exited 0.
 
-**Next (user):** record the demo video, write the Kiro write-up, tag a GitHub Release, and submit by the evening of Dec 4 IST.
