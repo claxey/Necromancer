@@ -96,20 +96,26 @@ _Written by an LLM from the repository's own files. Check it before relying on i
 
 ## Install
 
-Requires Python 3.11 or newer.
+Requires Python 3.11 or newer. Get the code with `git clone https://github.com/claxey/Necromancer.git` (or download
+the zip from GitHub and extract it), then from the project folder:
 
 ```powershell
+cd Necromancer
 python -m venv .venv
 .venv\Scripts\activate        # macOS/Linux: source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e .              # add ".[dev]" for the test and lint tools
 necromancer --help
 ```
+
+If PowerShell refuses to run `Activate.ps1`, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, or skip
+activation and call `.venv\Scripts\necromancer.exe` directly. Activate again in each new terminal.
 
 The install includes `sentence-transformers`, which pulls in PyTorch. Expect a download of a few hundred MB.
 
 ## Set up the LLM provider
 
-The LLM writes only the summary. Pick Groq (hosted, the default) or Ollama (local, offline).
+The LLM writes the autopsy summary and, in `resurrect`, the fixes the rules can't make. Pick Groq (hosted, the
+default) or Ollama (local, offline).
 
 Settings are read from environment variables and from a `.env` file in the folder where you run `necromancer`.
 Real environment variables take precedence over `.env`.
@@ -460,7 +466,17 @@ necromancer/
     index/     # file selection, line-based chunking, the Chroma index
     llm/       # Groq and Ollama providers, retry with backoff, local embeddings, fakes
     autopsy/   # dependency parsing, registry status, Python 2 scanner, risk, summary, report
+    resurrect/ # fix plan, rule fixes, LLM edits, integrity checks, sandbox, fix loop, report
   cli/         # the Typer commands
 tests/
-  fixtures/dead_repo/   # an intentionally outdated Python 2 project used by the tests
+  fixtures/dead_repo/            # an intentionally outdated Python 2 project
+  fixtures/py2_rules_only_repo/  # fixed by the rules alone
+  fixtures/py2_failing_repo/     # needs one LLM edit after the rules
 ```
+
+Tests marked `subprocess` start real child processes (offline). The one test that runs a real `pip install` is
+skipped unless `NECROMANCER_ONLINE_TESTS=1` is set.
+
+## License
+
+[MIT](LICENSE)
