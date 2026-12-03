@@ -1939,3 +1939,19 @@ New entries go at the bottom. Each entry lists what changed, how it was verified
 - Known limit: old pinned deps that won't install on Python 3.12 stop resurrect's tests from running (python-instagram).
 
 **Next:** Optional follow-ups the user may choose: dependency bumping/patching for old pins, an optional Docker sandbox backend, pushing to GitHub.
+
+---
+
+## Entry 82: Pushed spec 2 to GitHub
+
+**Request:** Push to https://github.com/claxey/Necromancer.git.
+
+**Done:**
+- `git push origin main`: 6385363..17cd8e4 (commits c9f58a8 and 17cd8e4).
+
+**Verified:**
+- `git ls-remote origin refs/heads/main` shows 17cd8e4; local main is in sync with origin/main.
+
+**Problems hit:**
+- PowerShell reports exit code 1 because git writes progress to stderr; the push succeeded.
+- This DEVLOG entry is not committed yet.
