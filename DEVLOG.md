@@ -2013,3 +2013,25 @@ New entries go at the bottom. Each entry lists what changed, how it was verified
 - Not run inside a real Codespace yet (needs the GitHub website). The Linux sandbox path (process-group kill) has never been run.
 
 **Next:** User opens the Codespace from the badge, waits for setup, runs the README commands and pytest, and reports any failure.
+
+---
+
+## Entry 86: First Codespace run; Linux test fix
+
+**Request:** User ran the README commands and pytest in the GitHub Codespace and shared the output.
+
+**Verified (from the user's Codespace output):**
+- Setup finished; `necromancer --help` listed exhume, autopsy, resurrect.
+- `resurrect workspaces/demo__py2_failing_repo --no-llm`: same result as on Windows (rule fixes, 6 passed / 1 failed, High 8 -> Low 0, exit with warnings).
+- Full suite on Linux: 5 failed, 1468 passed, 6 skipped in 61 s. All 5 failures were `test_rejects_test_file` (4 cases) and `test_rejects_generated_smoke_test`.
+
+**Problems hit:**
+- The tests assumed a case-insensitive file system: on Linux an upper-cased spelling of a test file is a different, missing file, so validate_edit returns `file_missing` instead of `test_file`. The edit is rejected either way; product behaviour is correct.
+
+**Done:**
+- tests/test_resurrect_llm_edit.py: helper `_upper_case_reason` expects `test_file` when the upper-cased path exists and `file_missing` otherwise.
+
+**Verified (Windows):**
+- test_resurrect_llm_edit.py: 109 passed, 1 skipped; ruff clean.
+
+**Next:** User pulls in the Codespace (`git pull`) and reruns pytest to confirm 0 failures on Linux.

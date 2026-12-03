@@ -283,7 +283,17 @@ def test_rejects_test_file(staging, rel):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(MOD_TEXT, encoding="utf-8")
     assert validate_edit(_edit(file=rel), staging) == "test_file"
-    assert validate_edit(_edit(file=rel.upper()), staging) == "test_file"
+    assert validate_edit(_edit(file=rel.upper()), staging) == _upper_case_reason(staging, rel)
+
+
+def _upper_case_reason(staging, rel):
+    """The rejection expected for an upper-cased spelling of an existing test file.
+
+    On a case-insensitive file system (Windows, default macOS) the spelling names the
+    same file, so it is a test file. On a case-sensitive one (Linux) it names a file
+    that doesn't exist. Either way the edit is rejected.
+    """
+    return "test_file" if (staging / rel.upper()).exists() else "file_missing"
 
 
 def test_rejects_generated_smoke_test(staging):
@@ -292,7 +302,8 @@ def test_rejects_generated_smoke_test(staging):
         "".join(f"import mod{i}\n" for i in range(9)) + "print 'hi'\n", encoding="utf-8"
     )
     assert validate_edit(_edit(file="test_necromancer_smoke.py"), staging) == "test_file"
-    assert validate_edit(_edit(file="TEST_NECROMANCER_SMOKE.PY"), staging) == "test_file"
+    upper = "TEST_NECROMANCER_SMOKE.PY"
+    assert validate_edit(_edit(file=upper), staging) == _upper_case_reason(staging, upper.lower())
 
 
 @pytest.mark.parametrize("name", [".env", ".env.local", ".ENV", ".Env.production"])
