@@ -1955,3 +1955,24 @@ New entries go at the bottom. Each entry lists what changed, how it was verified
 **Problems hit:**
 - PowerShell reports exit code 1 because git writes progress to stderr; the push succeeded.
 - This DEVLOG entry is not committed yet.
+
+---
+
+## Entry 83: Logo fix, LICENSE, README edits, clean-install test (closing entry)
+
+**Request:** Fix and commit logo.txt, add a LICENSE, README edits, clean-install test from the README steps plus pytest, closing DEVLOG entry, commit and push.
+
+**Done:**
+- logo.txt: the working copy had already narrowed the title box rows to match the border (all 49 chars); removed a trailing space on one row and added a final newline. Commit 56dbb82.
+- LICENSE: MIT, Copyright (c) 2026 claxey (pyproject already declared MIT). README: get-the-code step, `pip install -e .` for users and `.[dev]` for dev tools, execution-policy note, LLM role now includes resurrect, resurrect and the two new fixtures in the layout, subprocess/online test note, License section. Commit 0b2e7d3.
+- Clean install: fresh `git clone` from GitHub into %TEMP%, `py -3.12 -m venv`, `pip install -e ".[dev]"`, `necromancer --help`, full pytest. Log: `clean-install-20261203.log`. Test clone deleted afterwards.
+- README install note now gives the measured size and time.
+
+**Verified:**
+- banner + CLI smoke tests: 23 passed; README + .env.example tests: 32 passed.
+- Clean install: clone, venv, pip and help all exit 0. pip took 334 s; venv 1341 MB; full suite 1472 passed, 7 skipped in 100 s; total 439 s.
+
+**Problems hit:**
+- pip wrote a notice to stderr, which PowerShell shows as NativeCommandError; pip exited 0.
+
+**Next (user):** record the demo video, write the Kiro write-up, tag a GitHub Release, and submit by the evening of Dec 4 IST.

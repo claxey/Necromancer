@@ -110,7 +110,8 @@ necromancer --help
 If PowerShell refuses to run `Activate.ps1`, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, or skip
 activation and call `.venv\Scripts\necromancer.exe` directly. Activate again in each new terminal.
 
-The install includes `sentence-transformers`, which pulls in PyTorch. Expect a download of a few hundred MB.
+The install includes `sentence-transformers`, which pulls in PyTorch. On a clean Windows install with Python 3.12
+the virtual environment came to about 1.3 GB and `pip install` took about 5.5 minutes.
 
 ## Set up the LLM provider
 
