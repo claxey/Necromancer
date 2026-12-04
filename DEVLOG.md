@@ -2035,3 +2035,37 @@ New entries go at the bottom. Each entry lists what changed, how it was verified
 - test_resurrect_llm_edit.py: 109 passed, 1 skipped; ruff clean.
 
 **Next:** User pulls in the Codespace (`git pull`) and reruns pytest to confirm 0 failures on Linux.
+
+---
+
+## Entry 87: Standalone demo repo prepared from py2_failing_repo
+
+**Request:** Push py2_failing_repo to GitHub.
+
+**Done:**
+- Built `workspaces/_publish_necromancer-demo-py2` (gitignored): ledger.py, test_ledger.py, requirements.txt from the fixture, Necromancer's MIT LICENSE, and a README that says it is an intentionally broken demo, not a real abandoned project. Fixture `.env` left out on purpose.
+- `git init -b main` and one local commit (92dbcbd). Not pushed.
+
+**Problems hit:**
+- A new GitHub repository can only be created on the website (gh CLI not installed). Waiting for the user to create `claxey/necromancer-demo-py2` empty, then push.
+
+**Next:** Add the remote, push, exhume it with Necromancer to confirm.
+
+---
+
+## Entry 88: Demo repo pushed to GitHub and exhumed
+
+**Request:** Push the demo repo to https://github.com/claxey/necromancer-demo-py2.git.
+
+**Done:**
+- Added the remote and pushed main (92dbcbd) from `workspaces/_publish_necromancer-demo-py2`.
+- `necromancer exhume https://github.com/claxey/necromancer-demo-py2 --force`. Log: `demo-exhume-20261203.log`.
+
+**Verified:**
+- `git ls-remote`: refs/heads/main at 92dbcbd on GitHub.
+- Exhume exit 0: 5 files extracted into `workspaces/claxey__necromancer-demo-py2/repo`, 5 chunks indexed.
+
+**Problems hit:**
+- The push command's shell output was cut off; `git ls-remote` confirmed the push.
+
+**Next:** Run autopsy and resurrect on `workspaces/claxey__necromancer-demo-py2` for the video.
